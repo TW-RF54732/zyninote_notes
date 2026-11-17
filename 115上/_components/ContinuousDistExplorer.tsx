@@ -11,12 +11,33 @@ type Props = { kind: Kind; presets: Preset[] };
 
 const NAME: Record<Kind, string> = { uniform: "均勻分配", exponential: "指數分配" };
 
-function domain(kind: Kind, q: Params, p: { lo: number; hi: number }): [number, number] {
+/** Fill the bound a preset leaves out, on the correct side of the one it gives. */
+function fillBounds(kind: Kind, p: Preset): { lo: number; hi: number } {
+  const q = p.params;
   if (kind === "uniform") {
     const w = q.b! - q.a!;
-    return [Math.min(q.a! - 0.3 * w, p.lo), Math.max(q.b! + 0.3 * w, p.hi)];
+    const lo = p.lo ?? Math.min(q.a!, (p.hi ?? q.b!) - 0.2 * w);
+    const hi = p.hi ?? Math.max(q.b!, lo + 0.2 * w);
+    return { lo, hi };
   }
-  return [0, Math.max(5 / q.lambda!, p.hi * 1.15, p.lo * 1.15)];
+  const lo = p.lo ?? 0;
+  const hi = p.hi ?? lo + 1 / q.lambda!;
+  return { lo, hi: hi > lo ? hi : lo + 1 / q.lambda! };
+}
+
+/** Axes are fixed per preset, so dragging a parameter visibly changes the shape. */
+type View = { x0: number; x1: number; yMax: number; pMin: number; pMax: number };
+function view(kind: Kind, p: Preset): View {
+  const q = p.params;
+  const { lo, hi } = fillBounds(kind, p);
+  if (kind === "uniform") {
+    const w = q.b! - q.a!;
+    const x0 = Math.min(q.a! - 0.5 * w, lo);
+    const x1 = Math.max(q.b! + 0.5 * w, hi);
+    return { x0, x1, yMax: 2.5 / w, pMin: x0, pMax: x1 };
+  }
+  const l = q.lambda!;
+  return { x0: 0, x1: Math.max(5 / l, hi * 1.15), yMax: 2.2 * l, pMin: l / 4, pMax: 2 * l };
 }
 
 function result(kind: Kind, q: Params, mode: Mode, lo: number, hi: number) {
@@ -56,13 +77,12 @@ function result(kind: Kind, q: Params, mode: Mode, lo: number, hi: number) {
   return { value, steps, pName };
 }
 
-function Curve({ kind, q, mode, lo, hi, x0, x1 }: { kind: Kind; q: Params; mode: Mode; lo: number; hi: number; x0: number; x1: number }) {
+function Curve({ kind, q, mode, lo, hi, x0, x1, yMax }: { kind: Kind; q: Params; mode: Mode; lo: number; hi: number; x0: number; x1: number; yMax: number }) {
   const W = 560;
   const H = 200;
   const pad = { l: 44, r: 12, t: 12, b: 28 };
   const f = (x: number) =>
     kind === "uniform" ? (x >= q.a! && x <= q.b! ? 1 / (q.b! - q.a!) : 0) : x >= 0 ? q.lambda! * Math.exp(-q.lambda! * x) : 0;
-  const yMax = kind === "uniform" ? 1.4 / (q.b! - q.a!) : q.lambda! * 1.1;
   const sx = (x: number) => pad.l + ((x - x0) / (x1 - x0)) * (W - pad.l - pad.r);
   const sy = (y: number) => H - pad.b - (y / yMax) * (H - pad.t - pad.b);
   const L = mode === "le" ? x0 : Math.max(lo, x0);
@@ -125,19 +145,21 @@ export default function ContinuousDistExplorer({ kind, presets }: Props) {
   const [preset, setPreset] = useState(0);
   const [q, setQ] = useState<Params>(presets[0].params);
   const [mode, setMode] = useState<Mode>(presets[0].mode);
-  const [lo, setLo] = useState(presets[0].lo ?? 0);
-  const [hi, setHi] = useState(presets[0].hi ?? 0);
+  const [lo, setLo] = useState(() => fillBounds(kind, presets[0]).lo);
+  const [hi, setHi] = useState(() => fillBounds(kind, presets[0]).hi);
   const choose = (i: number) => {
     const p = presets[i];
+    const b = fillBounds(kind, p);
     setPreset(i);
     setQ(p.params);
     setMode(p.mode);
-    const d = domain(kind, p.params, { lo: p.lo ?? 0, hi: p.hi ?? 0 });
-    setLo(p.lo ?? d[0] + (d[1] - d[0]) * 0.3);
-    setHi(p.hi ?? d[0] + (d[1] - d[0]) * 0.6);
+    setLo(b.lo);
+    setHi(b.hi);
   };
-  const [x0, x1] = domain(kind, q, { lo, hi });
+  const v = view(kind, presets[preset]);
+  const { x0, x1 } = v;
   const step = (x1 - x0) / 400;
+  const w0 = kind === "uniform" ? presets[preset].params.b! - presets[preset].params.a! : 0;
   const { value, steps } = result(kind, q, mode, lo, hi);
 
   const describe = (p: Preset) => {
@@ -165,14 +187,14 @@ export default function ContinuousDistExplorer({ kind, presets }: Props) {
         <div style={{ display: "grid", gap: "4px", marginTop: "12px" }}>
           {kind === "uniform" ? (
             <>
-              <Slider label="a" value={q.a!} min={0} max={q.b! - 0.5} step={0.5} onChange={(v) => setQ({ ...q, a: v })} />
-              <Slider label="b" value={q.b!} min={q.a! + 0.5} max={60} step={0.5} onChange={(v) => setQ({ ...q, b: v })} />
+              <Slider label="a" value={q.a!} min={v.pMin} max={q.b! - w0 / 2} step={w0 / 40} onChange={(a) => setQ({ ...q, a })} />
+              <Slider label="b" value={q.b!} min={q.a! + w0 / 2} max={v.pMax} step={w0 / 40} onChange={(b) => setQ({ ...q, b })} />
             </>
           ) : (
-            <Slider label="λ" value={q.lambda!} min={0.05} max={4} step={0.01} onChange={(v) => setQ({ lambda: v })} />
+            <Slider label="λ" value={q.lambda!} min={v.pMin} max={v.pMax} step={(v.pMax - v.pMin) / 200} onChange={(lambda) => setQ({ lambda })} />
           )}
-          {mode !== "le" && <Slider label="下限" value={lo} min={x0} max={x1} step={step} onChange={(v) => setLo(Math.min(v, mode === "between" ? hi : v))} />}
-          {mode !== "ge" && <Slider label="上限" value={hi} min={x0} max={x1} step={step} onChange={(v) => setHi(Math.max(v, mode === "between" ? lo : v))} />}
+          {mode !== "le" && <Slider label="下限" value={lo} min={x0} max={x1} step={step} onChange={(x) => setLo(mode === "between" ? Math.min(x, hi) : x)} />}
+          {mode !== "ge" && <Slider label="上限" value={hi} min={x0} max={x1} step={step} onChange={(x) => setHi(mode === "between" ? Math.max(x, lo) : x)} />}
         </div>
         <div style={{ ...row, marginTop: "8px" }}>
           {(["le", "between", "ge"] as Mode[]).map((m) => (
@@ -180,7 +202,11 @@ export default function ContinuousDistExplorer({ kind, presets }: Props) {
               key={m}
               active={m === mode}
               onClick={() => {
-                if (m === "between" && lo > hi) setLo(hi);
+                if (m === "between" && lo >= hi) {
+                  const gap = (x1 - x0) / 5;
+                  if (lo + gap <= x1) setHi(lo + gap);
+                  else setLo(hi - gap);
+                }
                 setMode(m);
               }}
             >
@@ -188,7 +214,7 @@ export default function ContinuousDistExplorer({ kind, presets }: Props) {
             </Chip>
           ))}
         </div>
-        <Curve kind={kind} q={q} mode={mode} lo={lo} hi={hi} x0={x0} x1={x1} />
+        <Curve kind={kind} q={q} mode={mode} lo={lo} hi={hi} x0={x0} x1={x1} yMax={v.yMax} />
         <div style={formula}>{steps.join("\n")}</div>
         <p style={{ ...muted, margin: "8px 0 0" }}>
           陰影面積 = 題目要的機率 {fmt(value)}（{fmt(value * 100, 2)}%）{presets[preset].unit ? `；x 的單位：${presets[preset].unit}` : ""}。

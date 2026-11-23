@@ -1,0 +1,130 @@
+---
+title: 期中模擬考 3：微處理機 10 題
+summary: 第 1～4 章期中模擬考第三份（10 題微處理機相關選擇題）：取指資料路徑圖（PC、MAR、MDR、IR）、IA32 暫存器對應 CPU0、80286 區段加位移的位址計算、EAX／AX／AH／AL 位元分段、使用者模式與特權模式、中斷與陷阱的同步與非同步、SW 旗標讀法、I／T 中斷旗標、取指階段的匯流排動作、80386 到 Pentium III 的浮點與 SIMD 演進
+order: 4.7
+tags: [習題]
+---
+
+import QuizChoice from "../_components/QuizChoice.tsx";
+
+範圍：第 2 章為主（CPU0 與 IA32）。其他三份見 [[mock-1-core|模擬考 1：必考核心]]、[[mock-2-variants|模擬考 2：變種題]]、[[mock-4-edge|模擬考 4：邊緣題]]。題目標示【單選】或【複選】。
+
+## 取指的資料路徑圖 {#m3-q41}
+
+**Q41（單選）** 下圖是 CPU0 取指令的資料流，① ② ③ 依序是哪三個暫存器？（MAR：存放要讀寫的記憶體位址；MDR：存放讀出或待寫入的資料；IR：存放目前正在執行的指令）
+
+```mermaid
+graph LR
+  PC["R15（PC）"] -->|"位址"| X1["①"]
+  X1 -->|"位址匯流排"| MEM["記憶體"]
+  MEM -->|"資料匯流排"| X2["②"]
+  X2 --> X3["③"]
+  X3 --> CU["控制單元"]
+  CU --> ALU["ALU"]
+```
+
+<QuizChoice options={["① MAR、② IR、③ MDR", "① MDR、② MAR、③ IR", "① IR、② MAR、③ MDR", "① MAR、② MDR、③ IR"]} answer="D" />
+
+### 詳解 {#m3-q41-solution .fold}
+
+PC 的內容是下一條指令的位址，先放進 **MAR**，經位址匯流排送給記憶體；記憶體把指令放到資料匯流排，暫存在 **MDR**；再放進 **IR**，控制單元依 IR 的運算碼解碼，決定 ALU 做什麼。口訣：位址（MAR）→ 資料（MDR）→ 指令（IR）。見 [[ch2-cpu0-arch#cpu0-registers|CPU0 的暫存器]]、[[ch2-cpu0-arch#fetch-decode-execute|指令的三大執行階段]]。
+
+## IA32 暫存器對應 CPU0 {#m3-q42}
+
+**Q42（複選）** IA32 的暫存器與 CPU0 的暫存器有對應關係。下列哪些配對正確？
+
+<QuizChoice options={["ESP ↔ SP（R13）", "EIP ↔ PC（R15）", "EFLAGS ↔ SW（R12）", "EBP ↔ LR（R14）", "EAX ↔ R0"]} answer="ABC" />
+
+### 詳解 {#m3-q42-solution .fold}
+
+ESP（堆疊指標）= SP、EIP（指令指標）= PC、EFLAGS（進位／溢位／符號／零旗標）= SW。EBP 是堆疊框架的**基底指標**，不是連結暫存器；EAX 是累加器（運算結果），R0 是恆為 0 的唯讀暫存器，兩者沒有對應。見 [[ch2-cpu0-arch#ia32-registers|IA32 的暫存器]]。
+
+## 80286 的區段加位移 {#m3-q43}
+
+**Q43（單選）** 80286 的實際位址 = 區段位址 × 16 + 位移。若區段 = 0x1234、位移 = 0x0010，實際位址為？
+
+<QuizChoice options={["0x123410", "0x12350", "0x2340", "0x1244"]} answer="B" />
+
+### 詳解 {#m3-q43-solution .fold}
+
+0x1234 × 16 = 0x12340（左移 4 位），加位移 0x10 = **0x12350**。0x1244 是忘了把區段乘 16。這個做法讓 16 位元暫存器也能組出 20 位元的位址，所以能定址 $2^{20}=1$ MB。見 [[ch2-cpu0-arch#segment-addressing|80286 的區段定址]]。
+
+## EAX、AX、AH、AL {#m3-q44}
+
+**Q44（單選）** IA32 的 EAX = 0x12345678，則 AX、AH、AL 分別是？
+
+<QuizChoice options={["AX = 0x5678、AH = 0x78、AL = 0x56", "AX = 0x5678、AH = 0x56、AL = 0x78", "AX = 0x1234、AH = 0x12、AL = 0x34", "AX = 0x78、AH = 0x56、AL = 0x78"]} answer="B" />
+
+### 詳解 {#m3-q44-solution .fold}
+
+EAX 是 32 位元；為了相容 80286，低 16 位元稱 **AX**，AX 再分成高位元組 **AH**（位元 15–8）與低位元組 **AL**（位元 7–0）。0x12345678 的低 16 位元是 0x5678，AH = 0x56、AL = 0x78。見 [[ch2-cpu0-arch#ia32-extension|80386 的 32 位元擴展]]。
+
+## 使用者模式與特權模式 {#m3-q45}
+
+**Q45（複選）** 關於 CPU0 的使用者模式（User Mode）與特權模式（Super Mode），下列哪些正確？
+
+<QuizChoice options={["User Mode 不能修改處理器的控制暫存器（如中斷旗標、模式旗標）", "在 User Mode 使用受限指令會產生 Trap，交給作業系統處理", "Super Mode 可以直接存取 I/O，並修改 I、T、M 等控制位元", "SW 的 M = 0 代表特權模式", "一般應用程式（如 Windows、Linux 上的程式）都在 Super Mode 執行"]} answer="ABC" />
+
+### 詳解 {#m3-q45-solution .fold}
+
+- M = 0 是**使用者模式**，M = 1 才是特權模式，所以 D 錯。
+- 一般應用程式跑在 User Mode；只有作業系統核心（Linux kernel、Windows NT 核心）在 Super Mode，所以 E 錯。
+- 設計目的：保護核心，避免單一程式讓整個系統當掉。
+
+見 [[ch2-cpu0-arch#user-super-mode|使用者模式與特權模式]]。
+
+## 中斷與陷阱 {#m3-q46}
+
+**Q46（單選）** 下列敘述何者正確？
+
+<QuizChoice options={["陷阱只能在 Super Mode 發生", "中斷是非同步事件（如鍵盤、計時器要求服務），陷阱是同步的軟體觸發事件（如 SWI、除以零）", "中斷與陷阱都只能由硬體產生", "中斷是同步事件，陷阱是非同步事件"]} answer="B" />
+
+### 詳解 {#m3-q46-solution .fold}
+
+- **中斷（Interrupt）**：非同步，來自外部或內部事件，打斷目前程式去執行 ISR；硬體中斷（I/O 裝置）、軟體中斷（`SWI` 等）。
+- **陷阱（Trap）**：同步，執行到特定指令或條件時產生（系統呼叫、非法指令、算術錯誤如除以零）。
+
+記法：**中斷＝非同步，陷阱＝同步**。見 [[ch2-cpu0-arch#interrupt-trap|中斷與陷阱]]。
+
+## SW 的旗標讀法 {#m3-q47}
+
+**Q47（複選）** SW = 0x60000000，下列哪些旗標為 1？
+
+<QuizChoice options={["N（Negative）", "Z（Zero）", "C（Carry）", "V（Overflow）"]} answer="BC" />
+
+### 詳解 {#m3-q47-solution .fold}
+
+NZCV 在 SW 的最高 4 位元（位元 31～28）。0x6 = `0110` → N = 0、Z = 1、C = 1、V = 0。技巧：SW 十六進位的第一個數字直接就是 NZCV。見 [[ch2-cpu0-arch#status-word|狀態暫存器 SW]]。
+
+## I 與 T 旗標 {#m3-q48}
+
+**Q48（單選）** SW 中的 T（Trap）旗標設為 0 時，代表什麼？
+
+<QuizChoice options={["CPU0 停止回應所有中斷", "只禁止軟體中斷（SWI），不影響硬體中斷", "禁止所有硬體中斷但允許軟體中斷", "CPU0 切換到使用者模式"]} answer="B" />
+
+### 詳解 {#m3-q48-solution .fold}
+
+- **I = 0**：CPU0 不回應**所有**中斷。
+- **T = 0**：只禁止軟體中斷（SWI），不影響硬體中斷。
+
+模式切換由 M 位元決定，與 T 無關。見 [[ch2-cpu0-arch#status-word|狀態暫存器 SW]]。
+
+## 取指階段做了什麼 {#m3-q49}
+
+**Q49（複選）** 下列哪些屬於 CPU0 **提取（Fetch）階段**的動作？
+
+<QuizChoice options={["CPU 把 PC 的位址送到位址匯流排", "設定控制線，要求讀取該位址的記憶體", "記憶體把指令放到資料匯流排", "CPU 取得指令碼，放入 IR", "ALU 計算 Ra + Rb", "PC 自動加 4，指向下一條指令"]} answer="ABCDF" />
+
+### 詳解 {#m3-q49-solution .fold}
+
+提取的四個細部動作是 A→B→C→D，並且 PC 加 4（32 位元指令佔 4 bytes）。E 的 ALU 運算屬於**執行（Execute）階段**。三大階段：提取 → 解碼（控制單元解讀指令、決定資料流）→ 執行（ALU 運算、寫回）。見 [[ch2-cpu0-arch#fetch-decode-execute|指令的三大執行階段]]。
+
+## 從 80386 到 Pentium III {#m3-q50}
+
+**Q50（複選）** 關於 IA32 家族的演進，下列哪些正確？
+
+<QuizChoice options={["EAX 的低 16 位元稱為 AX，為了相容 80286", "80386 就已經把浮點運算單元（FPU）整合進 CPU", "80486 起 FPU 整合進 CPU，有 ST0～ST7 八個浮點暫存器", "Pentium II 加入 8 個 64 位元的 MMX 暫存器，加強多媒體", "Pentium III 加入 8 個 XMM 暫存器，支援 SIMD（單指令多資料）"]} answer="ACDE" />
+
+### 詳解 {#m3-q50-solution .fold}
+
+80386 時 FPU 還是**外加晶片**，從 **80486** 才整合進 CPU（所以 B 錯、C 對）。多媒體擴展：Pentium II 的 MMX（8 個 64 位元暫存器）、Pentium III 的 XMM（8 個暫存器，SIMD 平行運算）。IA32 之所以複雜，是向後相容舊的 16 位元模式與舊指令。見 [[ch2-cpu0-arch#ia32-extension|80386 的 32 位元擴展]]。

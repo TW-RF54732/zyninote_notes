@@ -1,6 +1,6 @@
 ---
 title: 第 3 章 CPU0 組合語言
-summary: CPU0 組合語言的目標在前寫法，用 MOV／LD／ST 做資料移動，算術運算 A=B+C-D，用 CMP 加條件跳躍模擬 if，用跳躍模擬無窮迴圈與 for 迴圈，RESW／RESB／WORD／BYTE 宣告變數，字串與整數陣列的記憶體配置與複製（指標版、索引版），C 指標複習，單層與多層副程式呼叫（CALL／RET、PUSH／POP 保存 LR），以及 as0 組譯器與 vm0 虛擬機的使用、未初始化變數的修正與陣列加總的執行追蹤
+summary: CPU0 組合語言的目標在前寫法，指令代號的英文全名與整句讀法，用 MOV／LD／ST 做資料移動，算術運算 A=B+C-D，用 CMP 加條件跳躍模擬 if，用跳躍模擬無窮迴圈與 for 迴圈，RESW／RESB／WORD／BYTE 宣告變數，字串與整數陣列的記憶體配置與複製（指標版、索引版），C 指標複習，單層與多層副程式呼叫（CALL／RET、PUSH／POP 保存 LR），以及 as0 組譯器與 vm0 虛擬機的使用、未初始化變數的修正與陣列加總的執行追蹤
 order: 3.1
 tags: [課本]
 ---
@@ -43,6 +43,101 @@ graph LR
   C --> C1[CALL RET]
   C --> C2[堆疊保存 LR]
 ```
+
+## 指令代號怎麼記 {#mnemonics}
+
+CPU0 的指令代號都是英文縮寫。不要硬背縮寫，**先記全名，再用一句完整的話讀出來**；代號的字母也有固定規則，記規則比記個別指令省力。運算碼（OP）的數字見 [[ch2-cpu0-arch#load-store-table|載入儲存指令編碼表]]。
+
+### 代號的命名規則 {#mnemonic-rules}
+
+| 看到的字母 | 意思 | 例子 |
+|---|---|---|
+| `LD`／`ST` 開頭 | Load 載入（記憶體 → 暫存器）／Store 儲存（暫存器 → 記憶體） | `LD`、`STB` |
+| 結尾 `B` | Byte，只搬 1 個 byte（沒有 B 就是 word，4 bytes） | `LDB`、`STB`、`PUSHB` |
+| 結尾 `R` | Register，位址由**兩個暫存器相加**（`[Rb+Rc]`） | `LDR`、`STR` |
+| 結尾 `I` | Immediate，立即值（常數直接進暫存器，不讀記憶體） | `LDI` |
+| `J` 開頭 | Jump 跳躍 | `JMP`、`JEQ` |
+| `J` 後面的兩個字母 | 條件：EQ 等於、NE 不等於、LT 小於、GT 大於、LE 小於等於、GE 大於等於 | `JLT`、`JGE` |
+| `SH` 開頭 | Shift 移位（L 左、R 右） | `SHL`、`SHR` |
+| `RO` 開頭 | Rotate 旋轉（L 左、R 右） | `ROL`、`ROR` |
+
+口訣：**L 讀進來、S 存出去；B 是 Byte、R 是暫存器位址、I 是常數；J 後面接條件。**
+
+### 載入儲存指令的整句讀法 {#mnemonic-load-store}
+
+| 代號 | 英文全名 | 完整語句（讀法） | C 對照 |
+|---|---|---|---|
+| `LD Ra, [Rb+Cx]` | **L**oa**D** | 把記憶體位址 Rb + Cx 的一個 word 載入 Ra | `Ra = mem[Rb+Cx];` |
+| `ST Ra, [Rb+Cx]` | **ST**ore | 把 Ra 的 word 存到記憶體位址 Rb + Cx | `mem[Rb+Cx] = Ra;` |
+| `LDB Ra, [Rb+Cx]` | Load Byte | 把位址 Rb + Cx 的一個 byte 載入 Ra | `Ra = (byte)mem[Rb+Cx];` |
+| `STB Ra, [Rb+Cx]` | Store Byte | 把 Ra 的一個 byte 存到位址 Rb + Cx | `mem[Rb+Cx] = (byte)Ra;` |
+| `LDR Ra, [Rb+Rc]` | Load by Register | 把位址 Rb + Rc 的 word 載入 Ra（位移放在暫存器） | `Ra = mem[Rb+Rc];` |
+| `STR Ra, [Rb+Rc]` | Store by Register | 把 Ra 的 word 存到位址 Rb + Rc | `mem[Rb+Rc] = Ra;` |
+| `LBR Ra, [Rb+Rc]` | Load Byte by Register | 把位址 Rb + Rc 的 byte 載入 Ra | `Ra = (byte)mem[Rb+Rc];` |
+| `SBR Ra, [Rb+Rc]` | Store Byte by Register | 把 Ra 的 byte 存到位址 Rb + Rc | `mem[Rb+Rc] = (byte)Ra;` |
+| `LDI Ra, Rb+Cx` | Load Immediate | 不讀記憶體，直接把 Rb + Cx 這個數放進 Ra | `Ra = Rb + Cx;` |
+
+`LDB` 是 **Load Byte**（不是 Load Double Byte）。
+
+### 運算與比較指令的整句讀法 {#mnemonic-arithmetic}
+
+運算一律**目標在前**：第一個暫存器是答案放的地方。
+
+| 代號 | 英文全名 | 完整語句（讀法） |
+|---|---|---|
+| `MOV Ra, Rb` | **MOV**e | 把 Rb 複製到 Ra（Rb 不變） |
+| `CMP Ra, Rb` | **C**o**MP**are | 比較 Ra 和 Rb（算 Ra − Rb），**不存結果**，只設定 SW 的旗標 |
+| `ADD Ra, Rb, Rc` | Add | Ra 等於 Rb 加 Rc |
+| `SUB Ra, Rb, Rc` | Subtract | Ra 等於 Rb 減 Rc |
+| `MUL Ra, Rb, Rc` | Multiply | Ra 等於 Rb 乘 Rc |
+| `DIV Ra, Rb, Rc` | Divide | Ra 等於 Rb 除以 Rc |
+| `AND Ra, Rb, Rc` | AND | Ra 等於 Rb 位元 AND Rc |
+| `OR Ra, Rb, Rc` | OR | Ra 等於 Rb 位元 OR Rc |
+| `XOR Ra, Rb, Rc` | eXclusive OR | Ra 等於 Rb 位元 XOR Rc（相異為 1） |
+| `SHL Ra, Rb, Cx` | SHift Left | 把 Rb 左移 Cx 位，結果放 Ra（左移 n 位 = 乘 $2^n$） |
+| `SHR Ra, Rb, Cx` | SHift Right | 把 Rb 右移 Cx 位，結果放 Ra（右移 n 位 = 除以 $2^n$） |
+| `ROL Ra, Rb, Cx` | ROtate Left | 把 Rb 向左旋轉 Cx 位（移出去的位元從右邊補回來） |
+| `ROR Ra, Rb, Cx` | ROtate Right | 把 Rb 向右旋轉 Cx 位 |
+
+### 跳躍指令的整句讀法 {#mnemonic-jump}
+
+條件跳躍都接在 `CMP Ra, Rb` 後面，讀法是「**如果 Ra ○ Rb，就跳到標籤**」：
+
+| 代號 | 英文全名 | 完整語句（讀法） | 成立的旗標 |
+|---|---|---|---|
+| `JEQ L` | Jump if EQual | 如果相等，就跳到 L | Z = 1 |
+| `JNE L` | Jump if Not Equal | 如果不相等，就跳到 L | Z = 0 |
+| `JLT L` | Jump if Less Than | 如果 Ra 小於 Rb，就跳到 L | N = 1 |
+| `JGT L` | Jump if Greater Than | 如果 Ra 大於 Rb，就跳到 L | N = 0 且 Z = 0 |
+| `JLE L` | Jump if Less or Equal | 如果 Ra 小於等於 Rb，就跳到 L | N = 1 或 Z = 1 |
+| `JGE L` | Jump if Greater or Equal | 如果 Ra 大於等於 Rb，就跳到 L | N = 0 |
+| `JMP L` | JuMP | 不管條件，一律跳到 L（`goto`） | — |
+| `CALL L` | CALL | 先把返回位址存進 LR，再跳到副程式 L | — |
+| `RET` | RETurn | 跳回 LR 存的位址（`return`） | — |
+| `SWI Cx` | SoftWare Interrupt | 發出軟體中斷，向系統要服務（系統呼叫） | — |
+
+例：
+
+```asm
+CMP R1, R2      ; 比較 R1 和 R2
+JGT BIG         ; 如果 R1 大於 R2，就跳到 BIG
+```
+
+這裡的 N 是旗標 Negative，Z 是旗標 Zero；`JNE` 的 N 是 Not，兩者無關，見 [[ch2-cpu0-arch#cmp|CMP 比較指令]]。
+
+### 堆疊指令與宣告指令的整句讀法 {#mnemonic-stack-data}
+
+| 代號 | 英文全名 | 完整語句（讀法） |
+|---|---|---|
+| `PUSH Ra` | PUSH | 把 Ra 推進堆疊：SP 先減 4，再把 Ra 寫到 [SP] |
+| `POP Ra` | POP | 從堆疊彈出到 Ra：先讀 [SP]，SP 再加 4 |
+| `PUSHB Ra`／`POPB Ra` | PUSH／POP Byte | 同上，但只搬 1 個 byte，SP 加減 1 |
+| `RESW n` | **RES**erve **W**ord | 保留 n 個 word（4n bytes）的空間，不給初值 |
+| `RESB n` | **RES**erve **B**yte | 保留 n 個 byte 的空間，不給初值 |
+| `WORD v` | WORD | 放一個 32 位元的值 v（可多個，用逗號隔開） |
+| `BYTE v` | BYTE | 放一個 8 位元的值或字串 |
+
+記法：堆疊**往低位址長**，PUSH 先減再寫、POP 先讀再加。`RES` 開頭 = 只保留不給值，沒有 `RES` 的（`WORD`、`BYTE`）才有初值。
 
 ## 目標在前的寫法 {#destination-first}
 

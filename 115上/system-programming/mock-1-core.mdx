@@ -1,0 +1,259 @@
+---
+title: 期中模擬考 1：必考核心 20 題
+summary: 第 1～4 章期中模擬考第一份（20 題選擇題，單選與複選標示清楚）：建置工具鏈與執行期平台、編譯組譯連結載入流程圖、gcc／ld／make、CPU0 暫存器、取指後的 PC、L 型指令欄位圖、指令編碼與解碼、CMP 與條件跳躍、相對跳躍目標與範圍、相對與索引定址、RISC、二階段組譯的原因、PASS1 位址計算、相對於 PC 的 Cx、多層副程式為何要 PUSH LR
+order: 4.5
+tags: [習題]
+---
+
+import QuizChoice from "../_components/QuizChoice.tsx";
+import FieldDiagram from "./_components/FieldDiagram.tsx";
+
+範圍：第 1～4 章。四份模擬考共 60 題：本份是**絕對要會**的 20 題，其餘見 [[mock-2-variants|模擬考 2：變種題]]、[[mock-3-cpu|模擬考 3：微處理機]]、[[mock-4-edge|模擬考 4：邊緣題]]。題目標示【單選】或【複選】，選項按下去會立刻核對；詳解預設摺疊，先自己想過再展開。
+
+## 建置工具鏈與執行期平台 {#m1-q01}
+
+**Q1（複選）** 下列哪些屬於**建置工具鏈**（Build Toolchain），而不是執行期平台（Runtime Platform）？
+
+<QuizChoice options={["gcc", "ld.so（動態載入器）", "as", "libc（標準函式庫）", "ld"]} answer="ACE" />
+
+### 詳解 {#m1-q01-solution .fold}
+
+- 建置工具鏈：把原始碼翻譯、連結成可執行檔，成員有 gcc／clang、as、ld／lld、Make／CMake。
+- 執行期平台：程式跑起來時需要的環境，成員有作業系統核心、libc、ld.so（動態載入器）、驅動程式。
+
+所以 gcc、as、ld 是 A、C、E；ld.so 與 libc 是執行期平台。見 [[ch1-intro#toolchain-vs-runtime|建置工具鏈與執行期平台]]。
+
+## 從原始碼到執行的流程圖 {#m1-q02}
+
+**Q2（單選）** 下圖是高階語言到執行的路徑，① ② ③ ④ 依序應填入什麼？
+
+```mermaid
+graph LR
+  HLL["高階語言 .c"] -->|"①"| ASM["組合語言 .s"]
+  ASM -->|"②"| OBJ["目的檔 .o"]
+  OBJ -->|"③"| EXE["可執行檔"]
+  EXE -->|"④"| MEM["記憶體（開始執行）"]
+```
+
+<QuizChoice options={["編譯器、組譯器、載入器、連結器", "組譯器、編譯器、連結器、載入器", "編譯器、組譯器、連結器、載入器", "編譯器、連結器、組譯器、載入器"]} answer="C" />
+
+### 詳解 {#m1-q02-solution .fold}
+
+高階語言 →（編譯器 compiler）→ 組合語言 →（組譯器 assembler）→ 目的檔 →（連結器 linker）→ 可執行檔 →（載入器 loader）→ 記憶體。記法：**編、組、連、載**。見 [[ch1-intro#execution-path|執行路徑]]。
+
+## gcc 的選項與輸出 {#m1-q03}
+
+**Q3（單選）** 想讓 gcc 把 `main.c` 編譯成**組合語言檔**（副檔名 `.s`），應該用哪個指令？
+
+<QuizChoice options={["gcc -S main.c", "gcc -o main main.c", "as main.c", "gcc -c main.c"]} answer="A" />
+
+### 詳解 {#m1-q03-solution .fold}
+
+- `gcc -S`：停在組合語言，輸出 `.s`。
+- `gcc -c`：編譯並組譯，輸出目的檔 `.o`，不連結。
+- `gcc -o output main.c`：完整編譯加連結，輸出可執行檔。
+- `as` 吃的是組合語言檔，不是 C 檔。
+
+見 [[ch1-intro#gcc|GCC 編譯器]]。
+
+## ld 連結器的工作 {#m1-q04}
+
+**Q4（複選）** 下列哪些是連結器 `ld` 的工作？
+
+<QuizChoice options={["解決跨檔案的全域符號（函式、全域變數）", "把多個目的檔合併成一個可執行檔並分配位址", "連結靜態或動態函式庫", "把 .c 原始碼編譯成 .s", "把 .s 組譯成 .o"]} answer="ABC" />
+
+### 詳解 {#m1-q04-solution .fold}
+
+連結器三件事：**符號解析**、**目的檔合併**（含位址分配）、**函式庫連結**。把 C 轉成組合語言是編譯器（gcc），把組合語言轉成目的檔是組譯器（as）。見 [[ch1-intro#gnu-ld|ld 連結器]]。
+
+## make clean {#m1-q05}
+
+**Q5（單選）** 在專案目錄執行 `make clean`，通常會做什麼？
+
+<QuizChoice options={["執行 Makefile 裡定義的「clean」規則，刪除編譯產生的中間檔與目的檔", "重新編譯所有原始檔", "清除所有環境變數", "把可執行檔安裝到系統目錄"]} answer="A" />
+
+### 詳解 {#m1-q05-solution .fold}
+
+`make` 依 Makefile 的規則與依賴關係決定怎麼建置；`make clean` 是慣例的清理目標，刪掉 `.o` 等編譯產物。見 [[ch1-intro#gnu-make|Make 建置工具]]。
+
+## CPU0 的暫存器 {#m1-q06}
+
+**Q6（複選）** 關於 CPU0 的暫存器，下列哪些正確？
+
+<QuizChoice options={["R0 是唯讀暫存器，值固定為 0", "R12 是狀態暫存器 SW", "R13 是連結暫存器 LR", "R14 是堆疊指標 SP", "R15 是程式計數器 PC"]} answer="ABE" />
+
+### 詳解 {#m1-q06-solution .fold}
+
+R0 = 0（唯讀）、R12 = SW、R13 = SP、R14 = LR、R15 = PC。C、D 把 SP 與 LR 弄反了。見 [[ch2-cpu0-arch#cpu0-registers|CPU0 的暫存器]]。
+
+## 取指後的 PC {#m1-q07}
+
+**Q7（單選）** CPU0 的 PC = 0x18，位於 0x18 的指令是 `ADD R1, R2, R1`。**提取（Fetch）階段結束後**，PC 的值是多少？
+
+<QuizChoice options={["0x20", "0x1C", "0x18", "0x19"]} answer="B" />
+
+### 詳解 {#m1-q07-solution .fold}
+
+CPU0 每條指令 32 位元 = 4 bytes。提取時把 0x18 的指令放進 IR，PC 自動加 4，變成 **0x1C**（指向下一條）。這個「PC 已經加 4」的事實，是後面算相對跳躍與相對定址的基礎。見 [[ch2-cpu0-arch#fetch-decode-execute|指令的三大執行階段]]。
+
+## 指令格式欄位圖 {#m1-q08}
+
+**Q8（單選）** 下圖是 CPU0 某種 32 位元指令格式。這是哪一型？其中 Cx 欄位（以 2 補數表示）能表示的範圍為何？
+
+<FieldDiagram
+  title="某指令格式（由高位元到低位元）"
+  fields={[
+    { label: "OP", bits: 8, hi: 31, lo: 24 },
+    { label: "Ra", bits: 4, hi: 23, lo: 20 },
+    { label: "Rb", bits: 4, hi: 19, lo: 16 },
+    { label: "Cx", bits: 16, hi: 15, lo: 0 },
+  ]}
+/>
+
+<QuizChoice options={["J 型，Cx 範圍 −8388608～8388607", "A 型，Cx 範圍 −2048～2047", "L 型，Cx 範圍 −32768～32767", "L 型，Cx 範圍 0～65535"]} answer="C" />
+
+### 詳解 {#m1-q08-solution .fold}
+
+OP（8）＋Ra（4）＋Rb（4）＋Cx（16）＝ 32 位元，只有兩個暫存器欄位加 16 位元常數，是 **L 型**（載入儲存）。Cx 是 16 位元 2 補數：$-2^{15}\sim 2^{15}-1=-32768\sim 32767$。
+
+對照：A 型是 OP＋Ra＋Rb＋Rc＋12 位元 Cx（−2048～2047）；J 型是 OP＋24 位元 Cx（−8388608～8388607）。見 [[ch2-cpu0-arch#instruction-formats|指令格式]]。
+
+## 指令編碼 {#m1-q09}
+
+**Q9（單選）** `ADD R1, R2, R3` 的機器碼（十六進位）是？（ADD 的運算碼為 13）
+
+<QuizChoice options={["13123000", "1A123000", "13321000", "00123000"]} answer="A" />
+
+### 詳解 {#m1-q09-solution .fold}
+
+ADD 是 A 型：OP=13、Ra=1、Rb=2、Rc=3、Cx=000 → `13 1 2 3 000` = **13123000**。注意 Ra 是目標（目標在前）。B 用了投影片「假設」的運算碼 1A，不是真正的 ADD。見 [[ch2-cpu0-arch#instruction-encoding|指令編碼]]。
+
+## 機器碼解碼 {#m1-q10}
+
+**Q10（單選）** 機器碼 `14339000` 是哪一條指令？（SUB 的運算碼為 14，ADD 為 13）
+
+<QuizChoice options={["ADD R3, R3, R9", "SUB R3, R9, R3", "SUB R3, R3, R9", "SUB R9, R3, R3"]} answer="C" />
+
+### 詳解 {#m1-q10-solution .fold}
+
+拆成 `14 | 3 | 3 | 9 | 000`：OP=14（SUB）、Ra=3、Rb=3、Rc=9，也就是 `R3 = R3 − R9`，寫成 `SUB R3, R3, R9`。這正是 ArraySum 裡 `SUB R3, R3, R9`（R3−−）的機器碼。見 [[ch4-assembler#arraysum-trace|ArraySum 的組譯過程]]。
+
+## CMP 後哪些跳躍會成立 {#m1-q11}
+
+**Q11（複選）** R1 = 1、R2 = 2，執行 `CMP R1, R2` 後，下列哪些跳躍指令會**跳躍**？
+
+<QuizChoice options={["JEQ", "JNE", "JLT", "JGT", "JLE", "JGE"]} answer="BCE" />
+
+### 詳解 {#m1-q11-solution .fold}
+
+CMP 計算 R1 − R2 = −1：N = 1、Z = 0。
+
+| 指令 | 成立條件 | 是否跳 |
+|---|---|---|
+| JEQ | Z = 1 | 否 |
+| JNE | Z = 0 | **是** |
+| JLT | N = 1 | **是** |
+| JGT | N = 0 且 Z = 0 | 否 |
+| JLE | N = 1 或 Z = 1 | **是** |
+| JGE | N = 0 | 否 |
+
+CMP 只設旗標、不存結果。見 [[ch2-cpu0-arch#cmp|CMP 比較指令]]。
+
+## 相對跳躍的目標 {#m1-q12}
+
+**Q12（單選）** 位於 0x28 的 `JEQ 0x30`，執行時 Z = 1。跳躍後 PC 為何？
+
+<QuizChoice options={["0x58", "0x60", "0x5C", "0x30"]} answer="C" />
+
+### 詳解 {#m1-q12-solution .fold}
+
+CPU0 是相對跳躍：目標 = PC + Cx，而 PC 在提取後已是 0x2C。所以 0x2C + 0x30 = **0x5C**。0x58 是忘了 PC 已加 4，0x30 是把它當成絕對跳躍。見 [[ch2-cpu0-arch#absolute-relative-jump|絕對跳躍與相對跳躍]]。
+
+## 跳躍範圍 {#m1-q13}
+
+**Q13（單選）** J 型指令的 Cx 是 24 位元 2 補數，CPU0 的相對跳躍範圍約為？
+
+<QuizChoice options={["±16MB", "±32KB", "±8MB", "±2KB"]} answer="C" />
+
+### 詳解 {#m1-q13-solution .fold}
+
+$-2^{23}\sim 2^{23}-1$ bytes，約 **±8MB**。要跳更遠，就把完整的 32 位元目標位址放在變數裡，再用載入指令直接載入 PC（R15）。見 [[ch2-cpu0-arch#absolute-relative-jump|絕對跳躍與相對跳躍]]。
+
+## 相對定址與索引定址 {#m1-q14}
+
+**Q14（複選）** 關於相對定址（`LD R1, [R2+100]`）與索引定址（`LDR R1, [R2+R3]`），下列哪些正確？
+
+<QuizChoice options={["相對定址的偏移量是寫在指令裡的常數", "索引定址的偏移量放在暫存器，執行時可以改變", "索引定址的偏移量是寫在指令裡的常數", "相對定址的偏移量放在暫存器，執行時可以改變"]} answer="AB" />
+
+### 詳解 {#m1-q14-solution .fold}
+
+差別在**偏移量從哪來**：相對定址是指令裡的常數（組譯時固定，受 16 位元 Cx 限制），適合結構欄位；索引定址是暫存器（執行時可變），適合迴圈走訪陣列。見 [[ch2-cpu0-arch#relative-vs-indexed|相對定址與索引定址的差別]]。
+
+## 為什麼要先 LD 才能 ADD {#m1-q15}
+
+**Q15（單選）** CPU0 想算 `A = B + C`，變數 B、C 在記憶體。為什麼要先用 `LD` 把 B、C 載入暫存器，再 `ADD`，最後 `ST`？
+
+<QuizChoice options={["因為 CPU0 是 RISC，只有載入儲存類指令能存取記憶體，運算只在暫存器之間進行", "因為 ADD 的運算碼只能搭配 LD 使用", "因為 ADD 指令太慢，要先快取", "因為記憶體裡的資料不能是整數"]} answer="A" />
+
+### 詳解 {#m1-q15-solution .fold}
+
+這是 RISC（精簡指令集）的特性：只有 `LD`、`ST` 等少數指令碰記憶體，算術邏輯指令（`ADD R1, R2, R3`）三個運算元都是暫存器。所以 `A = B + C` 要寫成：
+
+```asm
+LD  R2, B
+LD  R3, C
+ADD R1, R2, R3
+ST  R1, A
+```
+
+見 [[ch2-cpu0-arch#instruction-categories|CPU0 的指令分類]]。
+
+## 為什麼要兩階段組譯 {#m1-q16}
+
+**Q16（單選）** 組譯器為什麼需要「兩階段（兩道程序）」？
+
+<QuizChoice options={["因為第一階段負責編譯、第二階段負責連結", "因為指令可能用到定義在後面的標籤或變數，必須先掃過一遍算出位址", "因為 CPU0 有兩種指令格式", "因為目的檔要寫入兩次"]} answer="B" />
+
+### 詳解 {#m1-q16-solution .fold}
+
+組譯 `LD R1, B` 要填 Cx，就得知道 B 的位址，但 B 常定義在程式後面（向前參照）。所以 PASS1 先掃描全程式、算出每行位址並建符號表；PASS2 再依符號表產生機器碼。見 [[ch4-assembler#why-two-pass|二階段組譯的必要性]]。
+
+## PASS1 的位址計算 {#m1-q17}
+
+**Q17（單選）** 某行 `A: WORD 1, 2, 3` 的位址是 0x10，下一行的位址是？
+
+<QuizChoice options={["0x1C", "0x20", "0x13", "0x14"]} answer="A" />
+
+### 詳解 {#m1-q17-solution .fold}
+
+`WORD` 佔 4 × 參數個數 bytes：3 個參數 = 12 = 0xC，所以 0x10 + 0xC = **0x1C**。規則：一般指令 +4、`WORD` +4×個數、`BYTE` +1×個數、`RESB n` +n、`RESW n` +4n。見 [[ch4-assembler#pass1|第一階段：計算位址]]。
+
+## 兩階段各做什麼 {#m1-q18}
+
+**Q18（複選）** 下列哪些是組譯器兩階段的工作分配？
+
+<QuizChoice options={["PASS1 建立符號表", "PASS1 產生每行的機器碼", "PASS2 依符號表把標記換成位址", "PASS2 檢查標籤是否重複定義", "PASS1 檢查標籤是否重複定義與指令是否存在", "PASS1 計算每一行的位址"]} answer="ACEF" />
+
+### 詳解 {#m1-q18-solution .fold}
+
+PASS1：算位址、建符號表、檢查「標記重複定義」與「指令拼錯」。PASS2：查符號表，把指令與資料轉成目的碼、輸出目的檔。B、D 的階段放錯了。見 [[ch4-assembler#pass1|PASS1]]、[[ch4-assembler#pass2|PASS2]]。
+
+## 相對於 PC 的 Cx {#m1-q19}
+
+**Q19（單選）** 範例程式：`LD R1, B` 位於 0x0000，變數 B 位於 0x0010。組譯成相對於 PC 的目的碼是？（LD 的運算碼為 00，R15 為 PC）
+
+<QuizChoice options={["001F000C", "00100010", "001F0010", "011F000C"]} answer="A" />
+
+### 詳解 {#m1-q19-solution .fold}
+
+Cx = 目標位址 − 下一條指令位址 = 0x10 − 0x04 = **0x0C**，Rb = F（R15 = PC），Ra = 1 → `00 | 1 | F | 000C` = `001F000C`。B 是絕對定址的版本（Rb = R0、Cx = 0x10）；C 忘了減 PC；D 的運算碼 01 是 ST。見 [[ch4-assembler#pc-relative|相對於 PC 定址]]。
+
+## 多層呼叫要保存 LR {#m1-q20}
+
+**Q20（單選）** 副程式 f1 裡還要呼叫 f2。為什麼 f1 在 `CALL f2` 之前必須 `PUSH LR`？
+
+<QuizChoice options={["因為 RET 指令一定要從堆疊取值", "因為 CALL 會把返回位址存進 LR，覆蓋掉 f1 原本要返回主程式的位址", "因為 PUSH LR 可以讓 f2 跑得更快", "因為 LR 只有 f1 能使用"]} answer="B" />
+
+### 詳解 {#m1-q20-solution .fold}
+
+`CALL` 做 `LR ← PC; PC ← 目標`。f1 被呼叫時 LR 存的是回主程式的位址，f1 再 `CALL f2` 會把 LR 蓋成「f1 內的返回點」，主程式的返回位址就遺失了。所以 f1 先 `PUSH LR`、f2 返回後 `POP LR` 再 `RET`。堆疊後進先出，每層呼叫各自保存。見 [[ch3-assembly#nested-call|多層次副程式呼叫]]。

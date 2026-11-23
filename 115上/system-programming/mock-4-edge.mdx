@@ -1,0 +1,150 @@
+---
+title: 期中模擬考 4：邊緣題 10 題
+summary: 第 1～4 章期中模擬考第四份（10 題較邊緣的選擇題）：LDB 的正確全名、GNU 遞迴縮寫與發起、C 語言與 UNIX 的年代、系統軟體／系統程式／系統程式設計的區分、MinGW-w64／UCRT／MSVCRT／i686／x86_64、MSYS2 環境套件前綴（CLANGARM64）、pacman -Qs、WSL2 與 MSYS2 比較、RESW 未初始化的修正、只有標籤的行佔幾 bytes
+order: 4.8
+tags: [習題]
+---
+
+import QuizChoice from "../_components/QuizChoice.tsx";
+
+範圍：第 1、3、4 章投影片裡「比較細、比較容易被忽略」的地方。其他三份見 [[mock-1-core|模擬考 1：必考核心]]、[[mock-2-variants|模擬考 2：變種題]]、[[mock-3-cpu|模擬考 3：微處理機]]。題目標示【單選】或【複選】，邊緣題的準備重點是：看過一次，認得名詞即可。
+
+## LDB 是什麼 {#m4-q51}
+
+**Q51（單選）** CPU0 的 `LDB` 指令，英文全名最正確的是？
+
+<QuizChoice options={["Load Byte（載入一個位元組）", "Load Double Byte（載入雙位元組）", "Load Doubleword", "Load Binary"]} answer="A" />
+
+### 詳解 {#m4-q51-solution .fold}
+
+`LDB` 是 **Load Byte**，載入 8 位元，對應 `STB`（Store Byte）。第 2 章 Part 2 投影片曾把它寫成「Load Double Byte」，是誤植；CPU0 的字組（word）是 32 位元，沒有「雙位元組」的載入指令。見 [[ch2-cpu0-arch#load-store-table|載入儲存指令編碼表]]。
+
+## GNU 計畫 {#m4-q52}
+
+**Q52（複選）** 關於 GNU，下列哪些正確？
+
+<QuizChoice options={["GNU 是遞迴縮寫（recursive acronym）：GNU's Not Unix", "GNU 計畫於 1983 年發起", "發起人是 Richard Stallman", "GNU 計畫是 1972 年由貝爾實驗室發起的", "GNU 就是 Unix 系統"]} answer="ABC" />
+
+### 詳解 {#m4-q52-solution .fold}
+
+GNU 的全名 GNU's Not Unix：它跟 Unix 相似，但**不是** Unix，目標是創建完全自由的類 Unix 作業系統。1983 年由 Richard Stallman 發起。1972 年與貝爾實驗室是 C 語言與 UNIX 的出處，別混在一起。見 [[ch1-intro#gnu|GNU 計畫]]。
+
+## C 語言與 UNIX {#m4-q53}
+
+**Q53（單選）** 下列敘述何者正確？
+
+<QuizChoice options={["C 語言 1972 年由 MIT 創造，用來寫 GNU", "C 語言 1983 年由 GNU 計畫創造，用來寫 Linux", "C 語言只能寫應用程式，不能寫作業系統", "C 語言 1972 年在貝爾實驗室發展出來，後來用 C 語言設計出 UNIX 作業系統"]} answer="D" />
+
+### 詳解 {#m4-q53-solution .fold}
+
+C 語言是 1972 年貝爾實驗室發展的，並用來設計 UNIX。C 可以做**記憶體映射輸出入**，特別適合寫作業系統等低階程式與嵌入式系統程式，是當今系統程式的主要語言。見 [[ch1-intro#c-and-unix|C 語言與 UNIX]]。
+
+## 系統軟體、系統程式與系統程式設計 {#m4-q54}
+
+**Q54（複選）** 下列哪些正確？
+
+<QuizChoice options={["bash、ld、readelf 都是「系統程式」（系統軟體中具體的可執行成品）", "系統程式設計是貼近作業系統與硬體層的開發活動，直接使用系統呼叫等低階機制", "系統軟體是設計給一般大眾使用的軟體", "作業系統核心、標準函式庫、編譯器都屬於系統軟體", "應用軟體是設計給程式設計師使用的軟體"]} answer="ABD" />
+
+### 詳解 {#m4-q54-solution .fold}
+
+- **系統軟體**：給程式設計師使用、管理硬體並提供基礎服務（核心、驅動、檔案系統、libc、編譯器、組譯器、連結器…）；**應用軟體**才是給一般大眾使用的，所以 C、E 把兩者說反了。
+- **系統程式**：系統軟體裡任何一個具體的可執行成品（systemd、strace、bash、ld.so、readelf、as、ld）。
+- **系統程式設計**：寫系統層軟體的方法與活動（行程管理、執行緒、記憶體管理、檔案 I/O、驅動程式…）。
+
+見 [[ch1-intro#software-program-programming|系統軟體、系統程式與系統程式設計]]。
+
+## MinGW-w64、UCRT 與位元數 {#m4-q55}
+
+**Q55（複選）** 關於 MSYS2 使用的工具鏈與執行期，下列哪些正確？
+
+<QuizChoice options={["UCRT 是 Windows 10 之後的標準 C Runtime，建議在 Windows 10 以上使用", "MSVCRT 是較舊的 C Runtime，向後相容性較好，舊版 Windows 也能跑", "i686 代表 64 位元", "x86_64 代表 64 位元", "32 位元架構的記憶體定址上限約 4GB"]} answer="ABDE" />
+
+### 詳解 {#m4-q55-solution .fold}
+
+- `i686` 是第六代 **32 位元** x86；`x86_64` 是 **64 位元**。C 把兩者弄反了。
+- UCRT（Universal C Runtime）是 Microsoft 推出的標準 C Runtime，隨 Windows 更新分發，適合 Windows 10 以上；MSVCRT 是舊的，需要支援較舊 Windows 時比較合適。
+- 32 位元的定址上限約 4GB。
+
+見 [[ch3-msys2#ucrt-msvcrt|UCRT 與 MSVCRT]]。
+
+## MSYS2 的套件前綴 {#m4-q56}
+
+**Q56（單選）** MSYS2 的 CLANGARM64 環境，套件前綴是？
+
+<QuizChoice options={["mingw-w64-clang-arm64-", "mingw-w64-clang-aarch64-", "mingw-w64-ucrt-aarch64-", "mingw-w64-aarch64-"]} answer="B" />
+
+### 詳解 {#m4-q56-solution .fold}
+
+| 環境 | 套件前綴 |
+|---|---|
+| MSYS | （無） |
+| MINGW64 | `mingw-w64-x86_64-` |
+| UCRT64 | `mingw-w64-ucrt-x86_64-` |
+| CLANG64 | `mingw-w64-clang-x86_64-` |
+| MINGW32 | `mingw-w64-i686-` |
+| CLANG32 | `mingw-w64-clang-i686-` |
+| CLANGARM64 | `mingw-w64-clang-aarch64-` |
+
+ARM 的 64 位元在套件名裡叫 `aarch64`。見 [[ch3-msys2#msys2-environments|MSYS2 的環境與套件前綴]]。
+
+## pacman 指令 {#m4-q57}
+
+**Q57（單選）** 只想在**已安裝**的套件裡搜尋名稱，用哪個 pacman 指令？
+
+<QuizChoice options={["pacman -R <name>", "pacman -Qs <name>", "pacman -Qi <name>", "pacman -Ss <name>"]} answer="B" />
+
+### 詳解 {#m4-q57-solution .fold}
+
+| 指令 | 功能 |
+|---|---|
+| `pacman -Ss <name>` | 在**套件庫**搜尋 |
+| `pacman -Qs <name>` | 在**已安裝**的套件搜尋 |
+| `pacman -Qi <name>` | 查已安裝套件的詳細資訊（含 Depends On） |
+| `pacman -S <name>` | 安裝 |
+| `pacman -R <name>` | 移除 |
+| `pacman -Syu` | 同步並更新全部 |
+| `pactree <name>` | 以樹狀圖看相依套件 |
+
+見 [[ch3-msys2#pacman|pacman 常用指令]]。
+
+## WSL2 與 MSYS2 {#m4-q58}
+
+**Q58（複選）** 下列哪些關於 WSL2 與 MSYS2 的敘述正確？
+
+<QuizChoice options={["WSL2 使用輕量級虛擬機器，執行真正的 Linux 核心", "MSYS2 以 Cygwin 為基礎，提供 POSIX 相容層，不需要虛擬化", "WSL2 使用 pacman 管理套件", "MSYS2 的基本安裝與執行時資源需求比 WSL2 小", "系統資源有限時，較推薦選擇 WSL2"]} answer="ABD" />
+
+### 詳解 {#m4-q58-solution .fold}
+
+- WSL2：輕量 VM + 完整 Linux 核心，套件用原生的 `apt`、`dnf`，需要開啟 Hyper-V／BIOS 虛擬化，資源需求較大。
+- MSYS2：Cygwin 的 POSIX 模擬層 + MinGW-w64，用 `pacman`，單一安裝程式、資源需求小（約 200～500MB vs WSL2 約 1～2GB）。
+- 資源有限選 MSYS2；資源充足、要完整 Linux 環境或容器（Docker）選 WSL2。
+
+見 [[ch3-msys2#wsl2-vs-msys2|WSL2 與 MSYS2]]。
+
+## RESW 沒給初值 {#m4-q59}
+
+**Q59（複選）** 下列程式想從 i = 1 開始迴圈，但 `i` 是用 `RESW 1` 宣告的，沒有初值，所以 `LD R2, i` 讀到的值不確定。哪些修正方式正確？
+
+```asm
+        LD  R1, sum
+        LD  R2, i        ; i 的值不確定
+        ...
+sum:    WORD 0
+i:      RESW 1
+```
+
+<QuizChoice options={["把 i 改成 i: WORD 1，直接給初值", "在迴圈前用 LDI R2, 1 設定初值，再 ST R2, i 存入變數（或直接不載入 i）", "把 i 改成 i: RESB 1", "在 LD R2, i 前加一行 CMP", "把 i 改成 i: RESW 2"]} answer="AB" />
+
+### 詳解 {#m4-q59-solution .fold}
+
+`RESW` 只**保留空間、不給初值**，裡面是任意值。要有初值，要用 `WORD`（宣告時給）或在程式裡用 `LDI` + `ST` 寫入。`RESB`、`RESW 2` 只是改保留空間的大小，仍然沒有初值；`CMP` 只設旗標，不會改變 i。見 [[ch3-assembly#data-directives|宣告變數]]。
+
+## 只有標籤的一行 {#m4-q60}
+
+**Q60（單選）** 組譯器 PASS1 遇到單獨一行 `FOR:`（只有標籤，沒有指令）。這一行佔幾 bytes？下一行指令的位址與它的關係是？
+
+<QuizChoice options={["0 bytes，FOR 與下一行指令同一個位址", "1 byte，下一行位址要加 1", "4 bytes，下一行位址要再加 4", "報錯，標籤一定要和指令放同一行"]} answer="A" />
+
+### 詳解 {#m4-q60-solution .fold}
+
+只有標籤的行不佔空間（FF 空行），所以符號表裡 `FOR` 的位址就是**下一條指令的位址**。ArraySum 範例中 `FOR:` 與 `LD R5, [R2]` 同為 0x0014，`JNE FOR` 的 Cx 也是以 0x14 計算。見 [[ch4-assembler#arraysum-trace|ArraySum 的組譯過程]]。

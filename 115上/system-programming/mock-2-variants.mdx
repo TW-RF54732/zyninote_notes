@@ -1,0 +1,295 @@
+---
+title: 期中模擬考 2：變種題 20 題
+summary: 第 1～4 章期中模擬考第二份（20 題變種題）：把核心題換數字或換問法，包含 JLE／JMP／CALL 的跳躍目標與負位移、相對於 PC 的 Cx、符號表位址計算、LDI 編碼與 L 型機器碼解碼、SW 決定跳躍、SHR 與 XOR 計算、PUSH／POP 堆疊追蹤、指令與定址模式配對、gcc 組譯並連結、MSYS2 套件名稱、重複標籤、A=B+C−D 與 for 迴圈與整數陣列複製的組合語言、相對於 PC 的範圍、漏寫 PUSH LR 的後果
+order: 4.6
+tags: [習題]
+---
+
+import QuizChoice from "../_components/QuizChoice.tsx";
+
+範圍：第 1～4 章。這份把 [[mock-1-core|模擬考 1]]的核心觀念換數字、反問或改寫，考的是「真的懂還是只背過範例」。題目標示【單選】或【複選】。
+
+## JLE 的跳躍目標 {#m2-q21}
+
+**Q21（單選）** 位於 0x40 的 `JLE 0x20`，此時 SW = 0x40000000。跳躍後 PC 為何？
+
+<QuizChoice options={["0x84", "0x60", "0x64", "0x44"]} answer="C" />
+
+### 詳解 {#m2-q21-solution .fold}
+
+SW = 0x40000000 → 最高 4 位元 `0100` → Z = 1，所以「小於或等於」成立（N = 1 或 Z = 1）。提取後 PC = 0x44，目標 = 0x44 + 0x20 = **0x64**。若 Z、N 都是 0，就不跳，PC 維持 0x44（那個選項是「不跳」的結果）。見 [[ch2-cpu0-arch#ex-jle-jeq|例子：JLE 與 JEQ]]。
+
+## 負位移的 JMP {#m2-q22}
+
+**Q22（單選）** 位於 0x30 的 `JMP`，機器碼是 `26FFFFF0`。這條指令跳到哪？
+
+<QuizChoice options={["0x44", "0x34", "0x20", "0x24"]} answer="D" />
+
+### 詳解 {#m2-q22-solution .fold}
+
+OP = 26 是 JMP，Cx = `FFFFF0`（24 位元 2 補數）= −0x10。PC 在提取後為 0x34，目標 = 0x34 + (−0x10) = **0x24**。負的 Cx 代表往回跳（迴圈）。0x20 是誤用 0x30 當基準。見 [[ch2-cpu0-arch#sequential-execution|程式的循序執行]]。
+
+## 變數的 Cx 與機器碼 {#m2-q23}
+
+**Q23（單選）** `LD R2, X` 位於 0x20，變數 X 的位址是 0x50。組譯成相對於 PC 的機器碼是？（LD 的運算碼為 00）
+
+<QuizChoice options={["002F002C", "002F0030", "00200050", "002F0050"]} answer="A" />
+
+### 詳解 {#m2-q23-solution .fold}
+
+Cx = 0x50 − (0x20 + 4) = 0x50 − 0x24 = **0x2C**；Ra = 2、Rb = F（PC）→ `00 | 2 | F | 002C`。B 忘了加 4；C 是絕對定址；D 沒減 PC。見 [[ch4-assembler#pc-relative|相對於 PC 定址]]。
+
+## 符號表位址 {#m2-q24}
+
+**Q24（單選）** 下列程式，`buf` 位於 0x0C。PASS1 之後，符號表中 `tbl`、`z` 的位址，以及 `z` 後面那一行的位址分別是？
+
+```asm
+        LD   R1, tbl      ; 0x00
+        LDI  R2, 5        ; 0x04
+        RET               ; 0x08
+buf:    RESB 8            ; 0x0C
+tbl:    WORD 1, 2
+z:      RESW 3
+```
+
+<QuizChoice options={["tbl = 0x14、z = 0x1C、之後為 0x28", "tbl = 0x14、z = 0x18、之後為 0x24", "tbl = 0x2C、z = 0x34、之後為 0x40", "tbl = 0x14、z = 0x1C、之後為 0x1F"]} answer="A" />
+
+### 詳解 {#m2-q24-solution .fold}
+
+- `buf: RESB 8`：保留 8 bytes → 下一行 0x0C + 8 = **0x14**（tbl）。
+- `tbl: WORD 1, 2`：2 個參數 × 4 = 8 bytes → 0x14 + 8 = **0x1C**（z）。
+- `z: RESW 3`：3 個 word = 12 bytes → 0x1C + 12 = **0x28**。
+
+C 把 `RESB 8` 當成 8 個 word；D 把 `RESW 3` 當成 3 bytes；B 少算了 `WORD` 的第二個參數。見 [[ch4-assembler#pass1|第一階段：計算位址]]。
+
+## LDI 的編碼 {#m2-q25}
+
+**Q25（單選）** `LDI R5, 255` 的機器碼是？（LDI 的運算碼為 08，L 型）
+
+<QuizChoice options={["0850FF00", "085000FF", "085F00FF", "8500FF05"]} answer="B" />
+
+### 詳解 {#m2-q25-solution .fold}
+
+LDI 是 L 型：OP = 08、Ra = 5、Rb = 0（純常數不用基底暫存器）、Cx = 255 = 0x00FF → `08 | 5 | 0 | 00FF` = **085000FF**。C 的 Rb 用了 F（那會變成 PC + 255）。見 [[ch2-cpu0-arch#instruction-encoding|指令編碼]]。
+
+## L 型機器碼解碼 {#m2-q26}
+
+**Q26（單選）** 機器碼 `011F0004` 代表哪一條指令？（LD 運算碼 00、ST 運算碼 01）
+
+<QuizChoice options={["ST R1, [R15+4]", "LD R1, [R0+4]", "LD R1, [R15+4]", "ST R15, [R1+4]"]} answer="A" />
+
+### 詳解 {#m2-q26-solution .fold}
+
+拆成 `01 | 1 | F | 0004`：OP = 01（ST）、Ra = R1、Rb = R15（PC）、Cx = 4。語義是把 R1 存到 PC + 4 的位址，也就是組譯器把 `ST R1, A`（A 在下一條指令後 4 bytes）編成的形式。見 [[ch4-assembler#pc-relative|相對於 PC 定址]]。
+
+## 從 SW 判斷跳躍 {#m2-q27}
+
+**Q27（複選）** 某次 `CMP` 之後 SW = 0x40000000。下列哪些指令會**跳躍**？
+
+<QuizChoice options={["JEQ", "JNE", "JLT", "JGT", "JLE", "JGE"]} answer="AEF" />
+
+### 詳解 {#m2-q27-solution .fold}
+
+`0x4` = `0100` → N = 0、Z = 1（兩運算元相等）。
+
+- JEQ（Z = 1）：跳。
+- JLE（N = 1 或 Z = 1）：跳。
+- JGE（N = 0）：跳。
+- JNE、JLT、JGT：不跳。
+
+見 [[ch2-cpu0-arch#status-word|狀態暫存器 SW]]。
+
+## 右移的結果 {#m2-q28}
+
+**Q28（單選）** R2 = 0x35，執行 `SHR R1, R2, 2` 後 R1 為何？
+
+<QuizChoice options={["0x0D", "0xD4", "0x1A", "0x0C"]} answer="A" />
+
+### 詳解 {#m2-q28-solution .fold}
+
+0x35 = `0011 0101`，右移 2 位 = `0000 1101` = **0x0D**（13）。右移 n 位等於除以 $2^n$（取整）：53 ÷ 4 = 13。B 是左移 2 位 0xD4。見 [[ch2-cpu0-arch#shift-exec|移位指令的執行]]。
+
+## XOR 計算 {#m2-q29}
+
+**Q29（單選）** R2 = 0x3C、R3 = 0x0F，執行 `XOR R1, R2, R3` 後 R1 為何？
+
+<QuizChoice options={["0x0C", "0x33", "0x3F", "0x30"]} answer="B" />
+
+### 詳解 {#m2-q29-solution .fold}
+
+$$
+\begin{aligned}
+&\texttt{0011 1100} \quad (\text{3C})\\
+\oplus\ &\texttt{0000 1111} \quad (\text{0F})\\
+=\ &\texttt{0011 0011} \quad (\text{33})
+\end{aligned}
+$$
+
+AND 會得到 0x0C，OR 會得到 0x3F。見 [[ch2-cpu0-arch#logic-exec|邏輯指令的執行]]。
+
+## PUSH 與 POP 追蹤 {#m2-q30}
+
+**Q30（單選）** 初始 SP = 0x1000，R1 = 5、R2 = 7。依序執行：
+
+```asm
+PUSH R1
+PUSH R2
+POP  R3
+```
+
+結束後 R3 與 SP 分別是？
+
+<QuizChoice options={["R3 = 5、SP = 0xFFC", "R3 = 5、SP = 0xFF8", "R3 = 7、SP = 0x1004", "R3 = 7、SP = 0xFFC"]} answer="D" />
+
+### 詳解 {#m2-q30-solution .fold}
+
+堆疊往低位址長，`PUSH` 是 SP −= 4 再寫入；`POP` 是先讀再 SP += 4。
+
+| 步驟 | SP | 堆疊內容 |
+|---|---|---|
+| 初始 | 0x1000 | （空） |
+| `PUSH R1` | 0xFFC | [0xFFC] = 5 |
+| `PUSH R2` | 0xFF8 | [0xFF8] = 7、[0xFFC] = 5 |
+| `POP R3` | 0xFFC | R3 = 7（後進先出） |
+
+見 [[ch2-cpu0-arch#stack-table|堆疊指令編碼表]]。
+
+## CALL 之後的 PC 與 LR {#m2-q31}
+
+**Q31（單選）** 位於 0x40 的 `CALL`，Cx = 0x20。執行後 LR 與 PC 分別是？
+
+<QuizChoice options={["LR = 0x40、PC = 0x60", "LR = 0x44、PC = 0x64", "LR = 0x44、PC = 0x20", "LR = 0x64、PC = 0x44"]} answer="B" />
+
+### 詳解 {#m2-q31-solution .fold}
+
+提取後 PC = 0x44。`CALL` 的語義是 LR ← PC（保存返回位址 0x44）、PC ← PC + Cx = 0x44 + 0x20 = **0x64**。之後副程式的 `RET` 做 PC ← LR，回到 0x44。見 [[ch2-cpu0-arch#jump-table|跳躍指令編碼表]]。
+
+## 指令與定址模式配對 {#m2-q32}
+
+**Q32（複選）** 下列「指令：定址模式」的配對，哪些正確？
+
+<QuizChoice options={["LD R1, [R2+8]：相對定址", "LDR R1, [R2+R3]：索引定址", "LDI R1, 8：立即載入", "LD R1, [R0+0x10]：絕對定址", "LDR R1, [R2+8]：相對定址"]} answer="ABCD" />
+
+### 詳解 {#m2-q32-solution .fold}
+
+- A：基底暫存器 + 指令中的常數偏移 = 相對定址。
+- B：兩個暫存器相加 = 索引定址。
+- C：常數直接進暫存器 = 立即載入。
+- D：Rb 用恆為 0 的 R0，Cx 就是位址 = 絕對定址。
+- E 不合法：`LDR` 是 A 型，位址必須是 `[Rb+Rc]` 兩個暫存器，不能放常數 8。
+
+見 [[ch2-cpu0-arch#addressing-modes|定址模式]]。
+
+## 用 gcc 組譯並連結 {#m2-q33}
+
+**Q33（單選）** 手上已經有組合語言檔 `hello.s`，想**一次完成組譯與連結**得到可執行檔 `hello`，下列哪個指令可行？
+
+<QuizChoice options={["as hello.s -o hello", "ld hello.s", "gcc hello.s -o hello", "gcc -S hello.s"]} answer="C" />
+
+### 詳解 {#m2-q33-solution .fold}
+
+gcc 看到 `.s` 會呼叫 as 組譯，再呼叫 ld 連結，所以 `gcc hello.s -o hello` 同時組譯並連結。`as hello.s -o hello` 只組譯，輸出的是目的檔（沒有連結）；`gcc -S` 是產生組合語言；`ld` 吃的是目的檔，不是 `.s`。見 [[ch1-intro#gnu-workflow|GNU 工具整體流程]]。
+
+## MSYS2 的 gcc 套件名 {#m2-q34}
+
+**Q34（單選）** 想在 MSYS2 安裝 **32 位元**、使用舊式 **MSVCRT** 的 gcc（MINGW32 環境），套件名稱是？
+
+<QuizChoice options={["mingw-w64-clang-i686-gcc", "mingw-w64-ucrt-i686-gcc", "mingw-w64-i686-gcc", "mingw-w64-x86_64-gcc"]} answer="C" />
+
+### 詳解 {#m2-q34-solution .fold}
+
+套件名的規律：`mingw-w64-` +（`ucrt-` 或 `clang-` 或空白）+ 架構（`x86_64` 或 `i686`）。
+
+- `i686` = 32 位元，`x86_64` = 64 位元。
+- 有 `ucrt-` 是 UCRT 執行期，沒有就是 MSVCRT，有 `clang-` 是 clang 工具鏈。
+
+所以 32 位元 + MSVCRT 是 `mingw-w64-i686-gcc`。見 [[ch3-msys2#msys2-environments|MSYS2 的環境與套件前綴]]。
+
+## 重複定義的標籤 {#m2-q35}
+
+**Q35（單選）** 程式中標籤 `L1:` 出現了兩次。組譯器在哪個階段、因為什麼報錯？
+
+<QuizChoice options={["連結階段，符號衝突", "PASS1，標記重複定義", "PASS2，運算碼不存在", "PASS2，找不到符號"]} answer="B" />
+
+### 詳解 {#m2-q35-solution .fold}
+
+PASS1 把標籤加入符號表前，會先在表中搜尋；找到就代表**重複定義**，報告錯誤。PASS1 的兩種錯誤是「標記重複定義」與「指令拼寫錯誤」。見 [[ch4-assembler#pass1|第一階段：計算位址]]。
+
+## A = B + C − D 的組合語言 {#m2-q36}
+
+**Q36（單選）** 下列哪一段正確實作 C 的 `A = B + C - D;`（變數 A、B、C、D 都在記憶體）？
+
+<QuizChoice options={["LD R2, B → LD R3, C → LD R4, D → ADD R1, R2, R3 → SUB R1, R1, R4 → ST R1, A", "ADD R1, B, C → SUB R1, R1, D → ST R1, A", "LD R2, B → LD R3, C → LD R4, D → ADD R1, R2, R3 → SUB R1, R4, R1 → ST R1, A", "LD R1, B → ADD R1, R1, C → SUB R1, R1, D → ST R1, A"]} answer="A" />
+
+### 詳解 {#m2-q36-solution .fold}
+
+B、D 讓 `ADD`、`SUB` 直接用記憶體變數當運算元：CPU0 的運算指令只能用暫存器。C 的 `SUB R1, R4, R1` 算成 D − (B + C)（目標在前，第一個來源是被減數）。只有 A 是「先載入 → 運算 → 存回」且減法方向正確。見 [[ch3-assembly#arithmetic|算術運算]]。
+
+## for 迴圈的離開條件 {#m2-q37}
+
+**Q37（單選）** 迴圈 `for (i = 1; i < 10; i++)`，R2 = i、R3 = 10。迴圈開頭先 `CMP R2, R3`，要在**不該再執行**時跳到 EXIT，應接哪個指令？
+
+<QuizChoice options={["JLE EXIT", "JGE EXIT", "JLT EXIT", "JGT EXIT"]} answer="B" />
+
+### 詳解 {#m2-q37-solution .fold}
+
+條件是 `i < 10` 才繼續，所以 `i >= 10` 時離開：`JGE EXIT`。課本範例 `i <= 10` 時離開條件是 `i > 10`，用 `JGT EXIT`；本題把條件改成 `<`，離開條件就跟著改成 `>=`。見 [[ch3-assembly#for-loop|for 迴圈：1 加到 10]]。
+
+## 整數陣列的複製 {#m2-q38}
+
+**Q38（單選）** 複製 `int` 陣列（每個 int 4 bytes）：R1 = i，R3 是來源陣列基底位址，R2 是目的陣列基底位址。迴圈內哪一段正確？
+
+<QuizChoice options={["SHL R5, R1, 2 → LDR R6, [R5+R3] → STR R6, [R5+R2]", "SHL R5, R1, 2 → LBR R6, [R5+R3] → SBR R6, [R5+R2]", "LDR R6, [R1+R3] → STR R6, [R1+R2]", "SHL R5, R1, 1 → LDR R6, [R5+R3] → STR R6, [R5+R2]"]} answer="A" />
+
+### 詳解 {#m2-q38-solution .fold}
+
+int 每個 4 bytes，所以第 i 個元素的位移是 i × 4，用 `SHL R5, R1, 2`（左移 2 位 = ×4）。搬 word 用 `LDR`／`STR`（暫存器位址版）。
+
+- B 用 `LBR`／`SBR` 只搬 1 個 byte，對字元陣列才對。
+- C 沒乘 4，位移只是 i bytes。
+- D 乘 2，位移不對。
+
+字元陣列則不用移位，指標每次 +1。見 [[ch3-assembly#int-array-copy|整數陣列的複製]]。
+
+## 相對於 PC 的範圍 {#m2-q39}
+
+**Q39（單選）** 組譯器改用相對於 PC 定址（Rb = R15）後，L 型指令存取變數的限制變成什麼？
+
+<QuizChoice options={["變數仍必須放在絕對位址 0～32K", "變數可在任意 32 位元位址", "變數與該指令的距離需在 −32768～+32767 bytes 內", "變數與該指令的距離需在 ±8MB 內"]} answer="C" />
+
+### 詳解 {#m2-q39-solution .fold}
+
+L 型 Cx 是 16 位元 2 補數，範圍 −32768～32767。絕對定址時絕對位址不可能是負數，只剩 0～32K 可用；改成「變數位址 − PC」的位移後，可以往前也往後，只要離指令 ±32K 以內，程式放在記憶體哪裡都行。±8MB 是 J 型（跳躍）的範圍，不是 L 型。見 [[ch4-assembler#absolute-limit|絕對定址的缺點]]。
+
+## 漏寫 PUSH LR 的後果 {#m2-q40}
+
+**Q40（單選）** 下圖是 main 呼叫 f1、f1 再呼叫 f2。f1 的程式如下，**漏寫了** `PUSH LR` 與 `POP LR`：
+
+```mermaid
+sequenceDiagram
+  participant M as main
+  participant F1 as f1
+  participant F2 as f2
+  M->>F1: CALL f1，LR 存回 main 的位址
+  F1->>F2: CALL f2，LR 被改寫成 f1 內的返回點
+  F2-->>F1: RET，PC 取自 LR
+  F1-->>M: RET，PC 取自 LR（此時 LR 是什麼？）
+```
+
+```asm
+f1:  ...
+     CALL f2        ; LR ← 這一行的下一行
+ret1: ST R1, b
+     ADD R1, R1, R1
+     RET            ; 沒有 POP LR
+```
+
+這支程式會怎樣？
+
+<QuizChoice options={["在 f1 的 ret1 之後反覆執行，永遠回不到 main（無窮迴圈）", "正常回到 main", "回到 main，但 R1 的值錯誤", "組譯階段就報錯"]} answer="A" />
+
+### 詳解 {#m2-q40-solution .fold}
+
+`CALL f2` 把 LR 改成 `ret1` 的位址。f2 的 `RET` 回到 `ret1`，沒問題。但 f1 自己的 `RET` 也是 `PC ← LR`，此時 LR 仍是 `ret1`，所以又跳回 `ret1`，再執行 `ST`、`ADD`、`RET`……形成**無窮迴圈**，main 的返回位址早已被覆蓋。
+
+正確做法：f1 開頭（或 CALL 之前）`PUSH LR`，f2 返回後、`RET` 之前 `POP LR`。見 [[ch3-assembly#nested-call|多層次副程式呼叫]]。

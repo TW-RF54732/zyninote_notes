@@ -1,7 +1,7 @@
 ---
 title: 第六章 均勻分配與指數分配
 summary: 連續機率分配的機率就是曲線下的面積（單點機率為 0，≤ 與 < 相同）；均勻分配（高 1/(b−a)、寬乘高、截掉超出 [a,b] 的區間、μ 與 σ、累積分布函數 F(x)），指數分配（測量事件的間隔時間、f(x)=λe^(−λx)、與卜瓦松的 λ 和 1/λ、P(X≤a)=1−e^(−λa)、單位換算）
-order: 6
+order: 6.2
 tags: [課本]
 ---
 
@@ -40,12 +40,13 @@ import ContinuousDistExplorer from "../_components/ContinuousDistExplorer.tsx";
 
 ## 本章地圖 {#ch6-map}
 
-第五章的隨機變數靠「數」（0、1、2…），第六章靠「量」（幾分鐘、幾吋）。原始講義：[[_pdf/CH6 均勻分配與指數分配-參考講義.pdf|6.2 均勻分配與指數分配講義]]。
+第五章的隨機變數靠「數」（0、1、2…），第六章靠「量」（幾分鐘、幾吋）。常態分配（6.1）在[[ch6-normal|第六章 常態分配]]。原始講義：[[_pdf/CH6 均勻分配與指數分配-參考講義.pdf|6.2 均勻分配與指數分配講義]]、[[_pdf/CH6.2-CH6.3上課筆記.pdf|上課筆記]]。
 
 ```mermaid
 graph LR
   RV[隨機變數] --> D[離散 計數 Ch5]
   RV --> C[連續 測量 Ch6]
+  C --> N[常態分配 鐘形]
   C --> U[均勻分配 長方形]
   C --> E[指數分配 間隔時間]
   D --> P[卜瓦松 次數]
@@ -65,6 +66,7 @@ graph LR
 |---|---|---|
 | 只知道「最少 $a$、最多 $b$」，中間每個值機會一樣 | [[#uniform\|均勻分配]] | 長方形：寬 × 高 |
 | 「平均每隔多久發生一次」，問下一次多久後發生 | [[#exponential\|指數分配]] | 公式 $1-e^{-\lambda a}$ |
+| 給平均數與標準差，鐘形、左右對稱 | [[ch6-normal\|常態分配]] | 換成 z 值查表 |
 
 ## 連續分配的機率是面積 {#probability-is-area}
 
@@ -151,6 +153,33 @@ $$
 
 - **平均數**就是區間的中點：長方形左右對稱，重心在正中間。
 - **標準差**只看寬度 $b-a$：範圍越寬，越分散。分母固定是 **12**，是連續均勻分配的常數特徵，背起來就好。
+
+### 證明：均勻分配的 μ 與 σ {#uniform-mean-sd-proof .fold}
+
+來源：[[_pdf/uniform_mean_std__proofs(2).pdf|均勻分配平均數與標準差證明]]。機率密度 $f(x)=\dfrac1{b-a}$（$a\le x\le b$，其他地方為 0）。
+
+**平均數**：依期望值定義，常數 $\dfrac1{b-a}$ 移到積分外，再用平方差 $b^2-a^2=(b-a)(b+a)$：
+
+$$
+\mu=E(X)=\int_a^b x\cdot\frac1{b-a}\,dx=\frac1{b-a}\left[\frac{x^2}2\right]_a^b=\frac1{b-a}\cdot\frac{(b-a)(b+a)}2=\frac{a+b}2
+$$
+
+**變異數**：用 $\sigma^2=E(X^2)-\mu^2$，先算 $E(X^2)$，再用立方差 $b^3-a^3=(b-a)(b^2+ab+a^2)$：
+
+$$
+E(X^2)=\int_a^b x^2\cdot\frac1{b-a}\,dx=\frac1{b-a}\cdot\frac{b^3-a^3}3=\frac{b^2+ab+a^2}3
+$$
+
+代入並通分（分母 12）：
+
+$$
+\begin{aligned}
+\sigma^2&=\frac{b^2+ab+a^2}3-\left(\frac{a+b}2\right)^2=\frac{4(b^2+ab+a^2)-3(a^2+2ab+b^2)}{12}\\
+&=\frac{b^2-2ab+a^2}{12}=\frac{(b-a)^2}{12}
+\end{aligned}
+$$
+
+開根號得 $\sigma=\sqrt{\dfrac{(b-a)^2}{12}}$。
 
 ### 例子：肩部手術的恢復時間 {#ex-shoulder}
 
@@ -283,6 +312,33 @@ $$
 - 標準差和平均數**一樣大**，都是 $1/\lambda$。
 
 例：平均每 2 分鐘一次連線，$\lambda=0.5$／分鐘，$\mu=\sigma=2$ 分鐘，$V(X)=4$。
+
+### 證明：指數分配的 E(X) 與 V(X) {#exponential-mean-var-proof .fold}
+
+來源：[[_pdf/Exponential Distribution_mean_std__proofs(1).pdf|指數分配期望值與變異數證明]]。機率密度 $f(x)=\lambda e^{-\lambda x}$（$x\ge0$）。兩個積分都用**分部積分** $\int u\,dv=uv-\int v\,du$。
+
+**期望值**：令 $u=x$、$dv=\lambda e^{-\lambda x}dx$，則 $du=dx$、$v=-e^{-\lambda x}$：
+
+$$
+E(X)=\int_0^\infty x\cdot\lambda e^{-\lambda x}\,dx=\Big[-xe^{-\lambda x}\Big]_0^\infty+\int_0^\infty e^{-\lambda x}\,dx
+$$
+
+- 第一部分：$x\to\infty$ 時 $xe^{-\lambda x}\to0$（指數遞減遠快於 $x$ 增長）；$x=0$ 時為 $0$。所以是 $0-0=0$。
+- 第二部分：$\Big[-\dfrac1\lambda e^{-\lambda x}\Big]_0^\infty=0-\left(-\dfrac1\lambda\right)=\dfrac1\lambda$。
+
+所以 $E(X)=\dfrac1\lambda$。
+
+**變異數**：用 $V(X)=E(X^2)-[E(X)]^2$。令 $u=x^2$、$dv=\lambda e^{-\lambda x}dx$，則 $du=2x\,dx$、$v=-e^{-\lambda x}$：
+
+$$
+E(X^2)=\Big[-x^2e^{-\lambda x}\Big]_0^\infty+\int_0^\infty 2x\,e^{-\lambda x}\,dx=0+\frac2\lambda\int_0^\infty x\cdot\lambda e^{-\lambda x}\,dx
+$$
+
+最後那個積分正好就是剛算出的 $E(X)=\dfrac1\lambda$，所以 $E(X^2)=\dfrac2\lambda\cdot\dfrac1\lambda=\dfrac2{\lambda^2}$。
+
+$$
+V(X)=\frac2{\lambda^2}-\left(\frac1\lambda\right)^2=\frac1{\lambda^2},\qquad \sigma=\frac1\lambda
+$$
 
 ## 指數分配的機率公式 {#exponential-probability}
 

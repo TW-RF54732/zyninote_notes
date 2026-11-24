@@ -83,3 +83,52 @@ export function pick(n: number, k: number, rand: () => number): number[] {
   }
   return idx.slice(0, k);
 }
+
+/** Standard normal density φ(z). */
+export function normalPdf(z: number): number {
+  return Math.exp((-z * z) / 2) / Math.sqrt(2 * Math.PI);
+}
+
+/** Exact P(0 ≤ Z ≤ |z|) by the erf Taylor series (accurate to ~1e-12 for |z| ≤ 4). */
+export function normalArea0z(z: number): number {
+  const x = Math.abs(z) / Math.SQRT2;
+  let term = x;
+  let s = x;
+  for (let n = 1; n < 80; n++) {
+    term *= (-x * x) / n;
+    s += term / (2 * n + 1);
+  }
+  return Math.min(0.5, s / Math.sqrt(Math.PI));
+}
+
+/** Largest z in the course's table (rows 0.0–3.0, columns .00–.09). */
+export const Z_TABLE_MAX = 3.09;
+
+/** Round z to 2 decimals the way you would by hand (half away from zero), keeping the sign. */
+export function roundZ(z: number): number {
+  const r = Math.round(Math.abs(z) * 100 + 1e-9) / 100;
+  return z < 0 ? -r : r;
+}
+
+/** Table entry for |z| (already rounded to 2 decimals): the 0-to-z area to 4 decimals, as printed. */
+export function zTableArea(z: number): number {
+  const a = Math.min(Math.abs(z), Z_TABLE_MAX);
+  return Math.round(normalArea0z(a) * 10000) / 10000;
+}
+
+/**
+ * Reverse lookup: the table z (≥ 0) whose printed area is closest to `area`.
+ * When two neighbouring entries are equally close (0.4500 → 1.64 / 1.65), `tie` holds the other one.
+ */
+export function zFromTableArea(area: number): { z: number; area: number; tie?: { z: number; area: number } } {
+  let best: { z: number; area: number; tie?: { z: number; area: number } } = { z: 0, area: 0 };
+  for (let i = 0; i <= Math.round(Z_TABLE_MAX * 100); i++) {
+    const z = i / 100;
+    const a = zTableArea(z);
+    const d = Math.abs(a - area);
+    const bd = Math.abs(best.area - area);
+    if (d < bd - 1e-9) best = { z, area: a };
+    else if (Math.abs(d - bd) <= 1e-9 && z !== best.z && !best.tie) best = { ...best, tie: { z, area: a } };
+  }
+  return best;
+}

@@ -1,9 +1,15 @@
 {
   "cards": [
-    { "id": "c_7670", "ref": "ch2-cpu0-arch.mdx#instruction-categories", "added": "2026-11-04" },
-    { "id": "c_c268", "ref": "ch2-cpu0-arch.mdx#load-store-table", "added": "2026-11-04" },
-    { "id": "c_5ce9", "ref": "ch2-cpu0-arch.mdx#arithmetic-table", "added": "2026-11-04" },
-    { "id": "c_6d27", "ref": "ch2-cpu0-arch.mdx#jump-table", "added": "2026-11-04" },
-    { "id": "c_9705", "ref": "ch2-cpu0-arch.mdx#stack-table", "added": "2026-11-04" }
+    { "id": "c_d530", "ref": "ch3-assembly.md#mnemonic-rules", "added": "2026-11-23" },
+    { "id": "c_6a4d", "ref": "ch3-assembly.md#mnemonic-load-store", "added": "2026-11-23" },
+    { "id": "c_f952", "ref": "ch3-assembly.md#mnemonic-arithmetic", "added": "2026-11-23" },
+    { "id": "c_ee40", "ref": "ch3-assembly.md#mnemonic-jump", "added": "2026-11-23" },
+    { "id": "c_3906", "ref": "ch3-assembly.md#mnemonic-stack-data", "added": "2026-11-23" },
+    { "id": "c_d706", "ref": "ch2-cpu0-arch.mdx#instruction-categories", "added": "2026-11-23" },
+    { "id": "c_793b", "ref": "ch2-cpu0-arch.mdx#load-store-table", "added": "2026-11-23" },
+    { "id": "c_3d35", "ref": "ch2-cpu0-arch.mdx#arithmetic-table", "added": "2026-11-23" },
+    { "id": "c_601b", "ref": "ch2-cpu0-arch.mdx#jump-table", "added": "2026-11-23" },
+    { "id": "c_b571", "ref": "ch2-cpu0-arch.mdx#stack-table", "added": "2026-11-23" },
+    { "id": "c_a382", "ref": "ch2-cpu0-arch.mdx#instruction-formats", "added": "2026-11-23" }
   ]
 }

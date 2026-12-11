@@ -1,15 +1,29 @@
 {
-  "cards": [
-    { "id": "c_d530", "ref": "ch3-assembly.md#mnemonic-rules", "added": "2026-11-23" },
-    { "id": "c_6a4d", "ref": "ch3-assembly.md#mnemonic-load-store", "added": "2026-11-23" },
-    { "id": "c_f952", "ref": "ch3-assembly.md#mnemonic-arithmetic", "added": "2026-11-23" },
-    { "id": "c_ee40", "ref": "ch3-assembly.md#mnemonic-jump", "added": "2026-11-23" },
-    { "id": "c_3906", "ref": "ch3-assembly.md#mnemonic-stack-data", "added": "2026-11-23" },
-    { "id": "c_d706", "ref": "ch2-cpu0-arch.mdx#instruction-categories", "added": "2026-11-23" },
-    { "id": "c_793b", "ref": "ch2-cpu0-arch.mdx#load-store-table", "added": "2026-11-23" },
-    { "id": "c_3d35", "ref": "ch2-cpu0-arch.mdx#arithmetic-table", "added": "2026-11-23" },
-    { "id": "c_601b", "ref": "ch2-cpu0-arch.mdx#jump-table", "added": "2026-11-23" },
-    { "id": "c_b571", "ref": "ch2-cpu0-arch.mdx#stack-table", "added": "2026-11-23" },
-    { "id": "c_a382", "ref": "ch2-cpu0-arch.mdx#instruction-formats", "added": "2026-11-23" }
+  "version": 2,
+  "sheets": [
+    {
+      "id": "s_e6fd6c14", "title": "大鈔", "created": "2026-12-10", "updated": "2026-12-10T16:16:10.286Z", "icon": "calendar-chevrons-right",
+      "blocks": []
+    },
+    {
+      "id": "s_legacy", "title": "小抄", "icon": "timer", "updated": "2026-12-10T16:55:16.158Z",
+      "blocks": [
+        { "id": "c_d530", "ref": "ch3-assembly.md#mnemonic-rules", "added": "2026-11-23" },
+        { "id": "c_6a4d", "ref": "ch3-assembly.md#mnemonic-load-store", "added": "2026-11-23" },
+        { "id": "c_f952", "ref": "ch3-assembly.md#mnemonic-arithmetic", "added": "2026-11-23" },
+        { "id": "c_ee40", "ref": "ch3-assembly.md#mnemonic-jump", "added": "2026-11-23" },
+        { "id": "c_3906", "ref": "ch3-assembly.md#mnemonic-stack-data", "added": "2026-11-23" },
+        { "id": "c_d706", "ref": "ch2-cpu0-arch.mdx#instruction-categories", "added": "2026-11-23" },
+        { "id": "c_793b", "ref": "ch2-cpu0-arch.mdx#load-store-table", "added": "2026-11-23" },
+        { "id": "c_3d35", "ref": "ch2-cpu0-arch.mdx#arithmetic-table", "added": "2026-11-23" },
+        { "id": "c_601b", "ref": "ch2-cpu0-arch.mdx#jump-table", "added": "2026-11-23" },
+        { "id": "c_b571", "ref": "ch2-cpu0-arch.mdx#stack-table", "added": "2026-11-23" },
+        { "id": "c_a382", "ref": "ch2-cpu0-arch.mdx#instruction-formats", "added": "2026-11-23" }
+      ]
+    },
+    {
+      "id": "s_726dbba2", "title": "區塊筆記", "created": "2026-12-11", "updated": "2026-12-10T17:17:22.688Z", "icon": "notebook-pen", "color": "blue",
+      "blocks": []
+    }
   ]
 }

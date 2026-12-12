@@ -1,0 +1,188 @@
+---
+title: 第十二章 生成集合與線性獨立
+summary: Span 的定義與幾何（直線、平面、整個 ℝⁿ）；判斷 v ∈ Span(S) 就是判斷 Ax = v 有沒有解；生成集合定理（每列都有樞軸）與多餘向量；線性相依／獨立的定義、用 Ax = 0 檢驗，線性獨立定理（每欄都有樞軸），以及找出多餘向量
+order: 12
+tags: [課本]
+---
+
+import ColumnCombination from "./_components/ColumnCombination.tsx";
+
+## 名詞表 {#glossary}
+
+| 中文 | English | 描述 |
+|---|---|---|
+| 生成空間 | Span | 一組向量所有線性組合的集合 |
+| 生成集合 | Generating Set | $\operatorname{Span}(S) = \mathbb{R}^n$ 的集合 $S$ |
+| 多餘向量 | Redundant Vector | 可以由其他向量線性組合出來、拿掉不影響 Span 的向量 |
+| 線性相依 | Linearly Dependent | 存在不全為 0 的係數使線性組合為 $\mathbf{0}$ |
+| 線性獨立 | Linearly Independent | 只有全 0 係數能組合出 $\mathbf{0}$ |
+| 平凡解 | Trivial Solution | $A\mathbf{x} = \mathbf{0}$ 的解 $\mathbf{x} = \mathbf{0}$ |
+
+## 本章地圖 {#ch12-map}
+
+原始講義：[[_pdf/1-6+1-7(S)_HTE.pdf|線代 1-6、1-7 生成集合與線性獨立]]。
+
+```mermaid
+graph TD
+  S["向量集合 S → 矩陣 A = [u₁ … uₖ]"] --> R[把 A 化成 RREF]
+  R --> P1{每一列都有樞軸？}
+  P1 -- 是 --> G["Span(S) = ℝᵐ<br/>Ax = b 永遠有解"]
+  P1 -- 否 --> NG[不是生成集合]
+  R --> P2{每一欄都有樞軸？}
+  P2 -- 是 --> I[線性獨立<br/>解最多一個]
+  P2 -- 否 --> D[線性相依<br/>非樞軸欄是多餘向量]
+```
+
+兩個判斷都只要看 RREF 的樞軸：**列**看生成、**欄**看獨立。
+
+## 生成空間 Span {#span}
+
+$$
+\operatorname{Span}\lbrace \mathbf{u}_1, \dots, \mathbf{u}_k\rbrace  = \lbrace \,c_1\mathbf{u}_1 + \cdots + c_k\mathbf{u}_k : c_i \in \mathbb{R}\,\rbrace 
+$$
+
+也就是用這些向量「調得出來」的所有向量。
+
+**管理例子：飲料調配**。紅茶 $\mathbf{u}_1 = (5, 1, 0)$、牛奶 $\mathbf{u}_2 = (1, 4, 1)$、糖漿 $\mathbf{u}_3 = (0, 1, 4)$（茶味、奶味、甜度）。$2\mathbf{u}_1 + \mathbf{u}_2 + \mathbf{u}_3 = (11, 7, 5)$。問題「能不能調出目標口味 $(12, 8, 9)$」就是問目標是否在 Span 裡。
+
+### 解答：飲料目標口味 {#ex-drink-solution .fold}
+
+解 $[\mathbf{u}_1\ \mathbf{u}_2\ \mathbf{u}_3]\mathbf{c} = (12, 8, 9)$，RREF 每欄都有樞軸、沒有矛盾列，唯一解 $\mathbf{c} = (\tfrac{157}{71}, \tfrac{67}{71}, \tfrac{143}{71})$，所以調得出來（三個係數都是正的，實務上也可行）。
+
+### 解答：機械手臂 {#ex-robot-solution .fold}
+
+三個馬達方向 $\mathbf{u}_1 = (2, 1, 0)$、$\mathbf{u}_2 = (1, 0, 2)$、$\mathbf{u}_3 = (0, 2, 1)$，能否到達 $(7, 5, 8)$？
+
+RREF 得唯一解 $\mathbf{c} = (\tfrac{17}{9}, \tfrac{29}{9}, \tfrac{14}{9})$，可以到達。
+
+## 幾何意義 {#span-geometry}
+
+| 集合 | Span |
+|---|---|
+| 一個非零向量 | 過原點的直線 |
+| 兩個共線向量，例 $(1, -1)$、$(-2, 2)$ | 仍是一條直線 |
+| 兩個不共線向量，例 $(1, -1)$、$(2, 1)$ | 整個 $\mathbb{R}^2$ |
+| $\lbrace \mathbf{e}_1, \mathbf{e}_2\rbrace  \subset \mathbb{R}^3$ | $xy$ 平面 |
+| $\lbrace \mathbf{e}_3\rbrace $ | $z$ 軸 |
+
+切換「共線」範例，看兩個向量怎麼組合都離不開同一條線：
+
+<ColumnCombination preset={2} />
+
+## 判斷向量是否在 Span 裡 {#in-span}
+
+$$
+\mathbf{v} \in \operatorname{Span}\lbrace \mathbf{u}_1, \dots, \mathbf{u}_k\rbrace 
+\iff A\mathbf{x} = \mathbf{v}\ \text{有解},\quad A = [\mathbf{u}_1\ \cdots\ \mathbf{u}_k]
+$$
+
+做法：把 $[A \mid \mathbf{v}]$ 化成 RREF，看有沒有 $[0 \cdots 0 \mid d \ne 0]$（見 [[ch10-linear-systems#inconsistent|判斷無解]]）。
+
+$$
+\left[\begin{array}{ccc|c} 1 & 0 & 3 & 1\\ 0 & 1 & 2 & -2\\ 0 & 0 & 0 & 0\\ 0 & 0 & 0 & 0 \end{array}\right]
+\qquad
+\left[\begin{array}{ccc|c} 1 & 0 & 3 & 7\\ 0 & 1 & 2 & 0\\ 0 & 0 & 0 & 1\\ 0 & 0 & 0 & 0 \end{array}\right]
+$$
+
+- 左：沒有矛盾列，相容，$\mathbf{v} \in \operatorname{Span}(S)$；取自由變數為 0，得 $\mathbf{v} = 1\mathbf{u}_1 - 2\mathbf{u}_2$。
+- 右：第 3 列是 $0 = 1$，不相容，$\mathbf{v} \notin \operatorname{Span}(S)$。
+
+（講義這一頁印出的 $A$ 與 RREF 對不起來；上表只示範判讀方法。）
+
+## 生成集合定理 {#generating-set}
+
+$\operatorname{Span}(S) = \mathbb{R}^m$ 時，$S$ 稱為 $\mathbb{R}^m$ 的**生成集合**。
+
+$A$ 為 $m \times n$，以下等價：
+
+1. $A$ 的欄生成 $\mathbb{R}^m$。
+2. 對**每一個** $\mathbf{b}$，$A\mathbf{x} = \mathbf{b}$ 都有解。
+3. $A$ 的 RREF **每一列都有樞軸**（沒有全零列）。
+4. $\operatorname{rank} A = m$。
+
+| $A$ | RREF／REF | 生成 $\mathbb{R}^2$？ |
+|---|---|---|
+| $\begin{bmatrix} 1 & 2\\ 2 & 1 \end{bmatrix}$ | $\begin{bmatrix} 1 & 2\\ 0 & -3 \end{bmatrix}$ | 是 |
+| $\begin{bmatrix} 1 & 2\\ 2 & 4 \end{bmatrix}$ | $\begin{bmatrix} 1 & 2\\ 0 & 0 \end{bmatrix}$ | 否 |
+
+推論：$\mathbb{R}^m$ 的生成集合至少要有 $m$ 個向量（欄數 ≥ 列數才可能每列都有樞軸）。
+
+### 練習：是否生成 ℝ³ {#ex-generating .fold}
+
+(a) $\lbrace (1, 0, 0), (0, 1, 0), (1, 1, 0)\rbrace $ (b) $\lbrace (1, 0, 1), (-1, 1, 2), (1, 3, 9), (2, -1, 1)\rbrace $
+
+#### 解答 {#ex-generating-solution .fold}
+
+(a) RREF $\begin{bmatrix} 1 & 0 & 1\\ 0 & 1 & 1\\ 0 & 0 & 0 \end{bmatrix}$ 有全零列，秩 2，**不是**（三個向量都在 $xy$ 平面上）。
+
+(b) RREF $\begin{bmatrix} 1 & 0 & 0 & 9\\ 0 & 1 & 0 & 5\\ 0 & 0 & 1 & -2 \end{bmatrix}$ 每列都有樞軸，秩 3，**是**。
+
+## 多餘向量 {#redundant}
+
+若 $\mathbf{v} \in \operatorname{Span}(S)$，則 $\operatorname{Span}(S \cup \lbrace \mathbf{v}\rbrace ) = \operatorname{Span}(S)$：加入 $\mathbf{v}$ 不會多出能到的地方，$\mathbf{v}$ 是**多餘的**。
+
+例：機械手臂 $\mathbf{u}_1 = (1, 0, 1)$、$\mathbf{u}_2 = (0, 1, 1)$、$\mathbf{u}_3 = (1, 1, 0)$ 再加一個方向 $\mathbf{v} = (1, 1, 2)$。因為 $\mathbf{v} = \mathbf{u}_1 + \mathbf{u}_2$，加了也沒用。
+
+## 線性相依與獨立 {#linear-dependence}
+
+$\lbrace \mathbf{u}_1, \dots, \mathbf{u}_k\rbrace $ **線性相依**：存在**不全為 0** 的 $c_1, \dots, c_k$ 使
+
+$$
+c_1\mathbf{u}_1 + \cdots + c_k\mathbf{u}_k = \mathbf{0}
+$$
+
+否則（只有 $c_1 = \cdots = c_k = 0$ 才行）稱為**線性獨立**。
+
+| 例子 | 結論 | 原因 |
+|---|---|---|
+| $(1, 2)$、$(2, 4)$ | 相依 | $2(1, 2) - (2, 4) = \mathbf{0}$ |
+| $(1, 0)$、$(0, 1)$ | 獨立 | $c_1(1, 0) + c_2(0, 1) = (c_1, c_2) = \mathbf{0}$ 只有 $c = \mathbf{0}$ |
+
+**相依 ⇔ 至少有一個向量是其他向量的線性組合**（也就是有多餘向量）。
+
+檢驗方法：解 $A\mathbf{x} = \mathbf{0}$。只有平凡解 → 獨立；有非零解（有自由變數）→ 相依。
+
+## 線性獨立定理 {#independence-theorem}
+
+$A$ 為 $m \times n$，以下等價：
+
+1. $A$ 的欄線性獨立。
+2. $A\mathbf{x} = \mathbf{b}$ 對任何 $\mathbf{b}$ **最多一個解**。
+3. $A\mathbf{x} = \mathbf{0}$ 只有平凡解。
+4. $\operatorname{nullity} A = 0$，即 $\operatorname{rank} A = n$。
+5. RREF **每一欄都有樞軸**（RREF 的欄是不同的標準向量）。
+
+和[[ch12-span-independence#generating-set|生成集合定理]]對照：
+
+| | 生成 $\mathbb{R}^m$ | 線性獨立 |
+|---|---|---|
+| 樞軸條件 | 每**列**有樞軸 | 每**欄**有樞軸 |
+| 秩 | $= m$（列數） | $= n$（欄數） |
+| 解的意義 | 一定**有**解 | **最多**一個解 |
+| 向量個數 | 至少 $m$ 個 | 至多 $m$ 個 |
+
+### 練習：判斷相依 {#ex-dependence .fold}
+
+(a) $(1, 2, 1)$、$(2, 1, 3)$、$(4, 5, 5)$ (b) $(1, 2, 1)$、$(2, 1, 3)$、$(1, 1, 2)$
+
+#### 解答 {#ex-dependence-solution .fold}
+
+(a) RREF $\begin{bmatrix} 1 & 0 & 2\\ 0 & 1 & 1\\ 0 & 0 & 0 \end{bmatrix}$，第 3 欄沒有樞軸 → **相依**。RREF 第 3 欄 $(2, 1)$ 告訴我們 $\mathbf{u}_3 = 2\mathbf{u}_1 + \mathbf{u}_2$，驗算 $(2 + 2, 4 + 1, 2 + 3) = (4, 5, 5)$。
+
+(b) RREF 為 $I_3$，每欄都有樞軸 → **獨立**。
+
+## 找出多餘向量 {#find-redundant}
+
+把向量排成 $A$ 的欄、化成 RREF：
+
+- **非樞軸欄**對應的向量是多餘的。
+- 它可以用**前面的樞軸欄**表示，係數就是 RREF 那一欄的數字。
+- 只保留樞軸欄的向量，Span 不變，而且線性獨立。
+
+### 練習：有沒有多餘向量 {#ex-redundant .fold}
+
+$S = \lbrace (-1, 0, 2, 1),\ (1, 1, -1, -1),\ (0, 2, -1, 1),\ (-1, 3, 1, 2)\rbrace $ 中有多餘向量嗎？
+
+#### 解答 {#ex-redundant-solution .fold}
+
+$A$ 的 RREF 是 $I_4$，四欄都是樞軸欄 → $S$ 線性獨立，**沒有**多餘向量。而且秩 4 = 列數，$S$ 也生成 $\mathbb{R}^4$。

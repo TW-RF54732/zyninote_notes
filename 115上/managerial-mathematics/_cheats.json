@@ -1,0 +1,12 @@
+{
+  "version": 2,
+  "sheets": [
+    {
+      "id": "s_eb3b3a65", "title": "第一章 線性規劃導論與圖解法 1", "created": "2026-12-12", "updated": "2026-12-11T17:38:29.870Z", "icon": "book",
+      "blocks": [
+        { "id": "c_32b821e6", "ref": "ch1-lp-intro.mdx#glossary", "added": "2026-12-12" },
+        { "id": "c_0eeb1f41", "ref": "ch1-lp-intro.mdx#lp-assumptions", "added": "2026-12-12" }
+      ]
+    }
+  ]
+}

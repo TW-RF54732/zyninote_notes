@@ -1,0 +1,174 @@
+---
+title: 第九章 線性組合與矩陣向量乘積
+summary: 線性組合與管理應用（生產資源、醫院資源）；矩陣向量乘積的欄觀點 Ax = x₁a₁ + … + xₙaₙ 與列觀點（內積）；風險分數、人口移動、品牌轉移馬可夫鏈、旋轉矩陣；標準向量、單位矩陣與乘積的線性性質
+order: 9
+tags: [課本]
+---
+
+import ColumnCombination from "./_components/ColumnCombination.tsx";
+import MarkovIterate from "./_components/MarkovIterate.tsx";
+import RotationDemo from "./_components/RotationDemo.tsx";
+
+## 名詞表 {#glossary}
+
+| 中文 | English | 描述 |
+|---|---|---|
+| 線性組合 | Linear Combination | $c_1\mathbf{u}_1 + \cdots + c_k\mathbf{u}_k$ |
+| 係數 | Coefficient | 線性組合中的純量 $c_i$ |
+| 矩陣向量乘積 | Matrix-Vector Product | $A\mathbf{x}$：以 $\mathbf{x}$ 的分量為係數，組合 $A$ 的欄 |
+| 轉移矩陣 | Transition Matrix | 每欄是「從某狀態移到各狀態」的機率，欄和為 1 |
+| 馬可夫鏈 | Markov Chain | $\mathbf{x}_{k+1} = P\mathbf{x}_k$ 的狀態演變 |
+| 旋轉矩陣 | Rotation Matrix | $A_\theta$：把向量逆時針轉 $\theta$ |
+| 標準向量 | Standard Vector | $\mathbf{e}_j$：第 $j$ 個分量為 1、其餘為 0 |
+| 單位矩陣 | Identity Matrix | $I_n = [\mathbf{e}_1\ \cdots\ \mathbf{e}_n]$，$I\mathbf{v} = \mathbf{v}$ |
+
+## 本章地圖 {#ch9-map}
+
+原始講義：[[_pdf/1-2_HTE.pdf|線代 1-2 線性組合]]。
+
+```mermaid
+graph LR
+  A[線性組合] --> B["矩陣向量乘積 Ax<br/>欄觀點"]
+  B --> C["方程組寫成 Ax = b"]
+  B --> D[列觀點：內積]
+  B --> E[應用<br/>風險、人口、品牌、旋轉]
+  B --> F[標準向量與單位矩陣]
+  F --> G[線性性質]
+```
+
+## 線性組合 {#linear-combination}
+
+向量 $\mathbf{u}_1, \dots, \mathbf{u}_k$ 的**線性組合**：
+
+$$
+c_1\mathbf{u}_1 + c_2\mathbf{u}_2 + \cdots + c_k\mathbf{u}_k
+$$
+
+例：$\mathbf{v}_1 = (1, 2)$、$\mathbf{v}_2 = (3, 1)$，$2\mathbf{v}_1 - \mathbf{v}_2 = (2 - 3, 4 - 1) = (-1, 3)$。
+
+管理上，向量常代表「一單位產品／活動用掉的資源」，係數代表「做幾單位」，線性組合就是**總資源用量**。
+
+| 例子 | 每單位需求 | 計畫 | 總需求 | 可用 | 可行？ |
+|---|---|---|---|---|---|
+| 生產（人力、原料） | A $(2, 3)$、B $(1, 4)$ | 10 A、20 B | $10(2,3) + 20(1,4) = (40, 110)$ | $(200, 500)$ | 是 |
+| 醫院（護理時數、病床） | 一般 $(3, 1)$、重症 $(8, 1)$ | 20 一般、10 重症 | $20(3,1) + 10(8,1) = (140, 30)$ | $(180, 40)$ | 是 |
+
+AI 的詞嵌入（embedding）也是這個想法：每個詞是一個向量，詞義可以用向量的線性組合表示。
+
+## 矩陣向量乘積 {#matrix-vector-product}
+
+$A = [\mathbf{a}_1\ \cdots\ \mathbf{a}_n]$ 是 $m \times n$，$\mathbf{x} \in \mathbb{R}^n$：
+
+$$
+A\mathbf{x} = x_1\mathbf{a}_1 + x_2\mathbf{a}_2 + \cdots + x_n\mathbf{a}_n \in \mathbb{R}^m
+$$
+
+**欄觀點**：$A\mathbf{x}$ 就是用 $\mathbf{x}$ 的分量當係數，組合 $A$ 的欄。$A$ 的欄數必須等於 $\mathbf{x}$ 的分量數。
+
+$$
+\begin{bmatrix} 1 & 3\\ 2 & 4 \end{bmatrix}\begin{bmatrix} 2\\ 1 \end{bmatrix} = 2\begin{bmatrix} 1\\ 2 \end{bmatrix} + 1\begin{bmatrix} 3\\ 4 \end{bmatrix} = \begin{bmatrix} 5\\ 8 \end{bmatrix}
+$$
+
+所以方程組 $x_1 + 3x_2 = 5$、$2x_1 + 4x_2 = 8$ 可以寫成 $A\mathbf{x} = \mathbf{b}$：解方程組 = 找係數，使欄的線性組合等於 $\mathbf{b}$。
+
+拖動係數，看兩個欄向量怎麼組合成 $A\mathbf{x}$：
+
+<ColumnCombination />
+
+### 列觀點：內積 {#row-view}
+
+$A\mathbf{x}$ 的第 $i$ 個分量 = $A$ 的第 $i$ 列與 $\mathbf{x}$ 的內積：
+
+$$
+(A\mathbf{x})_i = a_{i1}x_1 + a_{i2}x_2 + \cdots + a_{in}x_n
+$$
+
+兩種觀點算出來一樣。手算時用列觀點，理解意義時用欄觀點。
+
+## 應用：風險分數 {#risk-score}
+
+客戶特徵 $\mathbf{x} = (65, 28, 150)$（年齡、BMI、血壓），兩種風險模型的權重是 $A$ 的兩列：
+
+$$
+A\mathbf{x} = \begin{bmatrix} 0.10 & 0.20 & 0.02\\ 0.05 & 0.10 & 0.08 \end{bmatrix}\begin{bmatrix} 65\\ 28\\ 150 \end{bmatrix} = \begin{bmatrix} 6.5 + 5.6 + 3\\ 3.25 + 2.8 + 12 \end{bmatrix} = \begin{bmatrix} 15.1\\ 18.05 \end{bmatrix}
+$$
+
+每一列是一個評分模型，一次乘法就算出所有模型的分數。
+
+## 應用：人口移動 {#population}
+
+每年市區有 15% 搬到郊區、郊區有 3% 搬到市區。目前人口 $\mathbf{p} = (500, 700)$（千人，市區、郊區）：
+
+$$
+A\mathbf{p} = \begin{bmatrix} 0.85 & 0.03\\ 0.15 & 0.97 \end{bmatrix}\begin{bmatrix} 500\\ 700 \end{bmatrix} = \begin{bmatrix} 425 + 21\\ 75 + 679 \end{bmatrix} = \begin{bmatrix} 446\\ 754 \end{bmatrix}
+$$
+
+第 $j$ 欄 = 「原本在 $j$ 的人，一年後分布在哪裡」，所以每欄和為 1，總人口不變。
+
+## 應用：品牌轉移與馬可夫鏈 {#markov-chain}
+
+三個品牌的顧客每期轉換的機率（第 $j$ 欄 = 原本用品牌 $j$ 的顧客去向）：
+
+$$
+P = \begin{bmatrix} 0.80 & 0.10 & 0.15\\ 0.15 & 0.75 & 0.20\\ 0.05 & 0.15 & 0.65 \end{bmatrix},\qquad \mathbf{x}_0 = \begin{bmatrix} 500000\\ 300000\\ 200000 \end{bmatrix}
+$$
+
+$$
+\mathbf{x}_1 = P\mathbf{x}_0 = \begin{bmatrix} 400000 + 30000 + 30000\\ 75000 + 225000 + 40000\\ 25000 + 45000 + 130000 \end{bmatrix} = \begin{bmatrix} 460000\\ 340000\\ 200000 \end{bmatrix}
+$$
+
+重複乘下去，$\mathbf{x}_k = P^k\mathbf{x}_0$，這就是**馬可夫鏈**。多期之後市占率會趨近一個穩定狀態：
+
+<MarkovIterate />
+
+## 應用：旋轉矩陣 {#rotation}
+
+把 $\mathbb{R}^2$ 的向量逆時針旋轉 $\theta$：
+
+$$
+A_\theta = \begin{bmatrix} \cos\theta & -\sin\theta\\ \sin\theta & \cos\theta \end{bmatrix},\qquad A_{90^\circ} = \begin{bmatrix} 0 & -1\\ 1 & 0 \end{bmatrix}
+$$
+
+例：$A_{90^\circ}(3, 1) = (-1, 3)$。
+
+<RotationDemo />
+
+### 推導：為什麼是這個矩陣 {#rotation-proof .fold}
+
+用極座標，$\mathbf{u} = (r\cos\alpha, r\sin\alpha)$。轉 $\theta$ 後長度不變、角度變 $\alpha + \theta$：
+
+$$
+\begin{aligned}
+\mathbf{u}' &= (r\cos(\alpha + \theta),\ r\sin(\alpha + \theta))\\
+&= (r\cos\alpha\cos\theta - r\sin\alpha\sin\theta,\ r\sin\alpha\cos\theta + r\cos\alpha\sin\theta)\\
+&= (u_1\cos\theta - u_2\sin\theta,\ u_1\sin\theta + u_2\cos\theta) = A_\theta\mathbf{u}
+\end{aligned}
+$$
+
+## 標準向量與單位矩陣 {#standard-vectors}
+
+$\mathbf{e}_j \in \mathbb{R}^n$：第 $j$ 個分量為 1、其餘為 0。$I_n = [\mathbf{e}_1\ \mathbf{e}_2\ \cdots\ \mathbf{e}_n]$。
+
+- **$A\mathbf{e}_j = \mathbf{a}_j$**：乘上 $\mathbf{e}_j$ 會**選出**第 $j$ 欄。
+- $I\mathbf{v} = \mathbf{v}$、$A\mathbf{0} = \mathbf{0}$、$O\mathbf{v} = \mathbf{0}$。
+- 每個向量都是標準向量的線性組合：$(v_1, \dots, v_n) = v_1\mathbf{e}_1 + \cdots + v_n\mathbf{e}_n$。
+
+例：員工資料（每欄一位員工：年齡、薪資、年資）
+
+$$
+A = \begin{bmatrix} 25 & 31 & 28\\ 50000 & 60000 & 55000\\ 3 & 5 & 4 \end{bmatrix},\qquad A\mathbf{e}_2 = \begin{bmatrix} 31\\ 60000\\ 5 \end{bmatrix}
+$$
+
+就是取出第 2 位員工的資料。電影評分矩陣同理：$A\mathbf{e}_j$ 取出第 $j$ 部電影的所有評分。
+
+## 線性性質 {#linearity}
+
+$A, B$ 為 $m \times n$，$\mathbf{u}, \mathbf{v} \in \mathbb{R}^n$，$c$ 為純量：
+
+| 性質 | 式子 |
+|---|---|
+| 對向量加法分配 | $A(\mathbf{u} + \mathbf{v}) = A\mathbf{u} + A\mathbf{v}$ |
+| 純量可提出 | $A(c\mathbf{u}) = c(A\mathbf{u})$ |
+| 對矩陣加法分配 | $(A + B)\mathbf{u} = A\mathbf{u} + B\mathbf{u}$ |
+
+前兩條合起來：$A(c\mathbf{u} + d\mathbf{v}) = cA\mathbf{u} + dA\mathbf{v}$，矩陣乘法**保持線性組合**。例如兩期的品牌轉移可以分開算新舊顧客再相加。

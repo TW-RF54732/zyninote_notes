@@ -1,15 +1,34 @@
 {
-  "cards": [
-    { "id": "c_a09e", "ref": "ch4-probability.mdx#symbol-table", "added": "2026-10-27" },
-    { "id": "c_81cb", "ref": "ch4-probability.mdx#rules-overview", "added": "2026-10-27" },
-    { "id": "c_56da", "ref": "ch5-discrete.mdx#symbol-table", "added": "2026-10-29" },
-    { "id": "c_441d", "ref": "ch1-intro.mdx#glossary", "added": "2026-11-02" },
-    { "id": "c_32c0", "ref": "ch2-charts.mdx#glossary", "added": "2026-11-02" },
-    { "id": "c_d438", "ref": "ch3-descriptive.mdx#glossary", "added": "2026-11-03" },
-    { "id": "c_0768", "ref": "ch3-descriptive.mdx#symbol-table", "added": "2026-11-03" },
-    { "id": "c_484a", "ref": "ch6-normal.mdx#symbol-table", "added": "2026-11-24" },
-    { "id": "c_8b38", "ref": "ch6-normal.mdx#glossary", "added": "2026-11-24" },
-    { "id": "c_49ae", "ref": "ch6-continuous.mdx#glossary", "added": "2026-12-01" },
-    { "id": "c_8dc5", "ref": "ch6-continuous.mdx#symbol-table", "added": "2026-12-01" }
+  "version": 2,
+  "sheets": [
+    {
+      "id": "s_legacy", "title": "小抄",
+      "blocks": [
+        { "id": "c_a09e", "ref": "ch4-probability.mdx#symbol-table", "added": "2026-10-27" },
+        { "id": "c_81cb", "ref": "ch4-probability.mdx#rules-overview", "added": "2026-10-27" },
+        { "id": "c_56da", "ref": "ch5-discrete.mdx#symbol-table", "added": "2026-10-29" },
+        { "id": "c_441d", "ref": "ch1-intro.mdx#glossary", "added": "2026-11-02" },
+        { "id": "c_32c0", "ref": "ch2-charts.mdx#glossary", "added": "2026-11-02" },
+        { "id": "c_d438", "ref": "ch3-descriptive.mdx#glossary", "added": "2026-11-03" },
+        { "id": "c_0768", "ref": "ch3-descriptive.mdx#symbol-table", "added": "2026-11-03" },
+        { "id": "c_484a", "ref": "ch6-normal.mdx#symbol-table", "added": "2026-11-24" },
+        { "id": "c_8b38", "ref": "ch6-normal.mdx#glossary", "added": "2026-11-24" },
+        { "id": "c_49ae", "ref": "ch6-continuous.mdx#glossary", "added": "2026-12-01" },
+        { "id": "c_8dc5", "ref": "ch6-continuous.mdx#symbol-table", "added": "2026-12-01" }
+      ]
+    },
+    {
+      "id": "s_a105c7b3", "title": "第七章 詞表", "created": "2026-12-14", "updated": "2026-12-14T14:45:38.882Z", "icon": "list", "color": "blue",
+      "blocks": [
+        { "id": "c_103baf51", "ref": "ch7-sampling.mdx#symbol-table", "added": "2026-12-14" },
+        { "id": "c_6fd58a2c", "ref": "ch7-sampling.mdx#glossary", "added": "2026-12-14" }
+      ]
+    },
+    {
+      "id": "s_db774201", "title": "第7章筆記", "created": "2026-12-14", "updated": "2026-12-14T15:41:42.725Z", "icon": "pencil", "color": "blue",
+      "blocks": [
+        { "id": "c_77343568", "md": "### 抽樣誤差\n樣本與母體的平均差\n```\n+|高估\n0|----\n-|低估\n```\n> ##### 極端抽樣誤差\n> 最小或最大的n個平均", "added": "2026-12-14" }
+      ]
+    }
   ]
 }

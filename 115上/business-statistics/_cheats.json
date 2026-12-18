@@ -18,16 +18,18 @@
       ]
     },
     {
-      "id": "s_a105c7b3", "title": "第七章 詞表", "created": "2026-12-14", "updated": "2026-12-14T14:45:38.882Z", "icon": "list", "color": "blue",
+      "id": "s_a105c7b3", "title": "第七章 詞表", "created": "2026-12-14", "updated": "2026-12-15T12:19:40.024Z", "icon": "list", "color": "blue",
       "blocks": [
         { "id": "c_103baf51", "ref": "ch7-sampling.mdx#symbol-table", "added": "2026-12-14" },
         { "id": "c_6fd58a2c", "ref": "ch7-sampling.mdx#glossary", "added": "2026-12-14" }
       ]
     },
     {
-      "id": "s_db774201", "title": "第7章筆記", "created": "2026-12-14", "updated": "2026-12-15T09:13:50.727Z", "icon": "pencil", "color": "blue",
+      "id": "s_db774201", "title": "第7章筆記", "created": "2026-12-14", "updated": "2026-12-15T12:19:49.237Z", "icon": "pencil", "color": "blue",
       "blocks": [
-        { "id": "c_77343568", "md": "### 抽樣誤差\n樣本與母體的平均差\n```\n+|高估\n0|----\n-|低估\n```\n> ##### 極端抽樣誤差\n> 最小或最大的n個平均\n\n抽象越小誤差越大\n樣本大仍可能更不精確", "added": "2026-12-14" }
+        { "id": "c_77343568", "md": "### 抽樣誤差\n樣本與母體的平均差\n```\n+|高估\n0|----\n-|低估\n```\n> ##### 極端抽樣誤差\n> 最小或最大的n個平均\n\n抽象越小誤差越大\n樣本大仍可能更不精確", "added": "2026-12-14" },
+        { "id": "c_a5bd8331", "ref": "ch7-sampling.mdx#sampling-distribution", "added": "2026-12-15" },
+        { "id": "c_f7eddd78", "ref": "ch7-sampling.mdx#big-three", "added": "2026-12-15" }
       ]
     }
   ]
